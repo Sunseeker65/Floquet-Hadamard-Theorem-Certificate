@@ -10,7 +10,7 @@ End theorem: `FHTN50Physical.geometric_car_completion` in `FHT.lean`. The file a
 |---|---|
 | Uniform-in-cycle transition bound relative to the Hadamard reference | `FHTN51Transition.uniform_cycle_transitions` |
 | Sharp transition constant and stress bound c·D₁(0) | `FHTN52Stress.sharp_uniform_transitions`, `FHTN52Stress.stress_bound` |
-| Cesàro-averaged state: existence of the limit, rate 1/N | `FHTN53Cesaro.cesaro_limit_exists`, `FHTN53Cesaro.cesaro_limit_distance` |
+| Cesàro-averaged state: existence of the limit, rate 1/N, distance 2δ to the reference | `FHTN53Cesaro.cesaro_limit_exists`, `FHTN53Cesaro.average_bound`, `FHTN53Cesaro.cesaro_limit_distance` |
 | Dirac stress and energy density uniformly bounded in space and time | `FHTN54StressBound.stress_uniform`, `FHTN54StressBound.energy_bounded` |
 | Energy-compatible finite subtraction: work identity, counterterms, cutoff removal, I_µ | `FHTN55Work.work_identity`, `FHTN55Work.subtracted_work_identity`, `FHTN55Work.cutoff_removal`, `FHTN55Work.arsinh_form` |
 

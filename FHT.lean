@@ -50147,6 +50147,452 @@ end FHTN54StressBound
 #print axioms FHTN54StressBound.energy_bounded
 #print axioms FHTN54StressBound.stress_uniform
 
+/- N55. Energy-compatible finite subtraction (V3.1, Section 8), in general form.
+   The work identity `d/dt τ(H P) = τ(Ḣ P)` is proved for every cyclic trace functional
+   on every complex normed algebra and every exact covariance solving `i Ṗ = [H, P]`.
+   No periodicity, no quartic background, no dimension and no spectral gap is used.
+   For `H = H₀ + M(t) B` the energy changes exactly by `M'(t) τ(B P)`; the matrix trace
+   in any dimension is an instance. The adiabatic energy and scalar counterterms are
+   work-compatible for every twice differentiable mass, and the work identity survives
+   the removal of the cutoff under uniform convergence. The level-one radial integral
+   `I_μ` of the paper is derived as an example, including its arsinh form. -/
+namespace FHTN55Work
+open Filter Topology
+
+section Algebra
+
+variable {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra ℂ 𝔸]
+
+/-- For a cyclic functional, `τ(X [X, P]) = 0`. -/
+theorem commutator_trace (τ : 𝔸 →L[ℂ] ℂ) (hτ : ∀ X Y : 𝔸, τ (X * Y) = τ (Y * X))
+    (X P : 𝔸) : τ (X * (X * P - P * X)) = 0 := by
+  have h := hτ (X * P) X
+  rw [mul_assoc] at h
+  rw [mul_sub, map_sub, h, sub_self]
+
+/-- General work identity: along any exact covariance `Ṗ = -i [H, P]` the energy
+    `τ(H P)` changes only through the explicit time dependence of `H`. -/
+theorem work_identity (τ : 𝔸 →L[ℂ] ℂ) (hτ : ∀ X Y : 𝔸, τ (X * Y) = τ (Y * X))
+    (H P : ℝ → 𝔸) (H' P' : 𝔸) (t : ℝ)
+    (hH : HasDerivAt H H' t) (hP : HasDerivAt P P' t)
+    (hS : P' = (-Complex.I) • (H t * P t - P t * H t)) :
+    HasDerivAt (fun s => τ (H s * P s)) (τ (H' * P t)) t := by
+  have h1 := (τ.restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t (hH.fun_mul hP)
+  refine h1.congr_deriv ?_
+  show τ (H' * P t + H t * P') = τ (H' * P t)
+  rw [hS, map_add, mul_smul_comm, map_smul, commutator_trace τ hτ, smul_zero, add_zero]
+
+/-- Mass work identity: for `H(t) = H₀ + M(t) B` the energy changes by `M'(t) τ(B P)`. -/
+theorem mass_work_identity (τ : 𝔸 →L[ℂ] ℂ) (hτ : ∀ X Y : 𝔸, τ (X * Y) = τ (Y * X))
+    (H₀ B : 𝔸) (M : ℝ → ℝ) (M' : ℝ) (P : ℝ → 𝔸) (P' : 𝔸) (t : ℝ)
+    (hM : HasDerivAt M M' t) (hP : HasDerivAt P P' t)
+    (hS : P' = (-Complex.I) • ((H₀ + (M t : ℂ) • B) * P t - P t * (H₀ + (M t : ℂ) • B))) :
+    HasDerivAt (fun s => τ ((H₀ + (M s : ℂ) • B) * P s)) ((M' : ℂ) * τ (B * P t)) t := by
+  have hH : HasDerivAt (fun s => H₀ + (M s : ℂ) • B) ((M' : ℂ) • B) t :=
+    (hM.ofReal_comp.smul_const B).const_add H₀
+  have h := work_identity τ hτ (fun s => H₀ + (M s : ℂ) • B) P ((M' : ℂ) • B) P' t hH hP hS
+  refine h.congr_deriv ?_
+  rw [smul_mul_assoc, map_smul, smul_eq_mul]
+
+/-- Integrated work identity on any time interval. -/
+theorem integrated_work_identity (τ : 𝔸 →L[ℂ] ℂ) (hτ : ∀ X Y : 𝔸, τ (X * Y) = τ (Y * X))
+    (H₀ B : 𝔸) (M M' : ℝ → ℝ) (P P' : ℝ → 𝔸) (a b : ℝ)
+    (hM : ∀ t, HasDerivAt M (M' t) t) (hP : ∀ t, HasDerivAt P (P' t) t)
+    (hS : ∀ t, P' t =
+      (-Complex.I) • ((H₀ + (M t : ℂ) • B) * P t - P t * (H₀ + (M t : ℂ) • B)))
+    (hc : Continuous (fun t => (M' t : ℂ) * τ (B * P t))) :
+    τ ((H₀ + (M b : ℂ) • B) * P b) - τ ((H₀ + (M a : ℂ) • B) * P a) =
+      ∫ t in a..b, (M' t : ℂ) * τ (B * P t) :=
+  (intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (fun t _ => mass_work_identity τ hτ H₀ B M (M' t) P (P' t) t (hM t) (hP t) (hS t))
+    (hc.intervalIntegrable a b)).symm
+
+end Algebra
+
+section MatrixTrace
+
+open scoped Matrix.Norms.L2Operator
+
+/-- The matrix trace in dimension `n` as a continuous linear functional. -/
+noncomputable def traceCLM (n : ℕ) : Matrix (Fin n) (Fin n) ℂ →L[ℂ] ℂ :=
+  LinearMap.toContinuousLinearMap (Matrix.traceLinearMap (Fin n) ℂ ℂ)
+
+theorem traceCLM_apply (n : ℕ) (X : Matrix (Fin n) (Fin n) ℂ) :
+    traceCLM n X = X.trace := rfl
+
+theorem traceCLM_cyclic (n : ℕ) (X Y : Matrix (Fin n) (Fin n) ℂ) :
+    traceCLM n (X * Y) = traceCLM n (Y * X) := by
+  rw [traceCLM_apply, traceCLM_apply, Matrix.trace_mul_comm]
+
+/-- Matrix work identity in every dimension: `d/dt tr(H P) = M' tr(B P)`. For the Dirac
+    block `H = k σ₃ + M σ₁` this is the paper's identity `e_k' = M' s_k`. -/
+theorem matrix_work_identity (n : ℕ) (H₀ B : Matrix (Fin n) (Fin n) ℂ) (M : ℝ → ℝ) (M' : ℝ)
+    (P : ℝ → Matrix (Fin n) (Fin n) ℂ) (P' : Matrix (Fin n) (Fin n) ℂ) (t : ℝ)
+    (hM : HasDerivAt M M' t) (hP : HasDerivAt P P' t)
+    (hS : P' = (-Complex.I) • ((H₀ + (M t : ℂ) • B) * P t - P t * (H₀ + (M t : ℂ) • B))) :
+    HasDerivAt (fun s => ((H₀ + (M s : ℂ) • B) * P s).trace)
+      ((M' : ℂ) * (B * P t).trace) t := by
+  have h := mass_work_identity (traceCLM n) (traceCLM_cyclic n) H₀ B M M' P P' t hM hP hS
+  simpa only [traceCLM_apply] using h
+
+end MatrixTrace
+
+section Counterterms
+
+/-- Scalar adiabatic counterterm `M Λ²/2 - (M'' + 2M³) log(Λ/μ)/4`. -/
+noncomputable def scalarCounter (Λ μ m m2 : ℝ) : ℝ :=
+  m * Λ ^ 2 / 2 - (m2 + 2 * m ^ 3) / 4 * Real.log (Λ / μ)
+
+/-- Energy adiabatic counterterm `Λ⁴/4 + M²Λ²/4 - (M'² + M⁴) log(Λ/μ)/8`. -/
+noncomputable def energyCounter (Λ μ m m1 : ℝ) : ℝ :=
+  Λ ^ 4 / 4 + m ^ 2 * Λ ^ 2 / 4 - (m1 ^ 2 + m ^ 4) / 8 * Real.log (Λ / μ)
+
+/-- The adiabatic counterterms are work-compatible for every twice differentiable mass,
+    at every cutoff and every scale: `∂ₜ E_ct = M' S_ct`. -/
+theorem counter_work_identity (Λ μ : ℝ) (M M1 M2 : ℝ → ℝ) (t : ℝ)
+    (h1 : HasDerivAt M (M1 t) t) (h2 : HasDerivAt M1 (M2 t) t) :
+    HasDerivAt (fun s => energyCounter Λ μ (M s) (M1 s))
+      (M1 t * scalarCounter Λ μ (M t) (M2 t)) t := by
+  have hMM := h1.fun_mul h1
+  have hWW := h2.fun_mul h2
+  have hM4 := hMM.fun_mul hMM
+  have h := ((hMM.mul_const (Λ ^ 2 / 4)).const_add (Λ ^ 4 / 4)).sub
+    ((hWW.add hM4).mul_const (Real.log (Λ / μ) / 8))
+  have hfun : (fun s => energyCounter Λ μ (M s) (M1 s)) = fun y =>
+      Λ ^ 4 / 4 + M y * M y * (Λ ^ 2 / 4) -
+        (M1 y * M1 y + M y * M y * (M y * M y)) * (Real.log (Λ / μ) / 8) := by
+    funext y
+    simp only [energyCounter]
+    ring
+  rw [hfun]
+  refine h.congr_deriv ?_
+  simp only [scalarCounter]
+  ring
+
+/-- Subtracted mode energies stay work-compatible: if each mode obeys `e' = M' s`, so does
+    `e - E_ct` relative to `s - S_ct`. -/
+theorem subtracted_work_identity (Λ μ : ℝ) (M M1 M2 e s : ℝ → ℝ) (t : ℝ)
+    (h1 : HasDerivAt M (M1 t) t) (h2 : HasDerivAt M1 (M2 t) t)
+    (he : HasDerivAt e (M1 t * s t) t) :
+    HasDerivAt (fun u => e u - energyCounter Λ μ (M u) (M1 u))
+      (M1 t * (s t - scalarCounter Λ μ (M t) (M2 t))) t := by
+  refine (he.sub (counter_work_identity Λ μ M M1 M2 t h1 h2)).congr_deriv ?_
+  ring
+
+/-- The work identity survives the removal of the cutoff: pointwise convergence of the
+    energies and uniform convergence of the scalar densities suffice (bounded `M'`). -/
+theorem uniform_mul_bounded {ι : Type*} {l : Filter ι} (a : ℝ → ℝ) (C : ℝ)
+    (ha : ∀ x, |a x| ≤ C) (F : ι → ℝ → ℝ) (f : ℝ → ℝ) (h : TendstoUniformly F f l) :
+    TendstoUniformly (fun n x => a x * F n x) (fun x => a x * f x) l := by
+  rw [Metric.tendstoUniformly_iff] at h ⊢
+  intro ε hε
+  have hC : 0 < |C| + 1 := by positivity
+  filter_upwards [h (ε / (|C| + 1)) (div_pos hε hC)] with n hn x
+  have h1 := hn x
+  rw [Real.dist_eq] at h1 ⊢
+  show |a x * f x - a x * F n x| < ε
+  have h2 : a x * f x - a x * F n x = a x * (f x - F n x) := by ring
+  have h3 : |a x| ≤ |C| := (ha x).trans (le_abs_self C)
+  have h4 : |C| * (ε / (|C| + 1)) < ε := by
+    rw [mul_div_assoc', div_lt_iff₀ hC]
+    nlinarith [abs_nonneg C]
+  rw [h2, abs_mul]
+  calc |a x| * |f x - F n x| ≤ |C| * |f x - F n x| :=
+        mul_le_mul_of_nonneg_right h3 (abs_nonneg _)
+    _ ≤ |C| * (ε / (|C| + 1)) := mul_le_mul_of_nonneg_left h1.le (abs_nonneg _)
+    _ < ε := h4
+
+theorem cutoff_removal (E S : ℝ → ℝ → ℝ) (Elim Slim M' : ℝ → ℝ) (C : ℝ)
+    (hM : ∀ t, |M' t| ≤ C)
+    (hd : ∀ Λ t, HasDerivAt (E Λ) (M' t * S Λ t) t)
+    (hE : ∀ t, Tendsto (fun Λ => E Λ t) atTop (𝓝 (Elim t)))
+    (hS : TendstoUniformly S Slim atTop) (t : ℝ) :
+    HasDerivAt Elim (M' t * Slim t) t :=
+  hasDerivAt_of_tendstoUniformly (uniform_mul_bounded M' C hM S Slim hS)
+    (Filter.Eventually.of_forall fun Λ x => hd Λ x) hE t
+
+end Counterterms
+
+section LevelOne
+
+/-- Level-one norm `R(k) = √((k² - ν/4)² + D/4)`; it is independent of time. -/
+noncomputable def levelR (k ν D : ℝ) : ℝ :=
+  Real.sqrt ((k * k - ν / 4) * (k * k - ν / 4) + D / 4)
+
+/-- Level-one scalar density `s_k = tr(σ₁ P) = k M / R`. -/
+noncomputable def scalarMode (k ν D m : ℝ) : ℝ := k * m / levelR k ν D
+
+/-- Level-one energy density `e_k = tr(H_k P) = k (k² + M²/2 - ν/4) / R`. -/
+noncomputable def energyMode (k ν D m : ℝ) : ℝ :=
+  k * (k * k + m * m / 2 - ν / 4) / levelR k ν D
+
+/-- `e_k = k n_z + M n_x` for the level-one Bloch vector. -/
+theorem energyMode_bloch (k ν D m : ℝ) :
+    energyMode k ν D m =
+      k * ((k * k - m * m / 2 - ν / 4) / levelR k ν D) + m * scalarMode k ν D m := by
+  simp only [energyMode, scalarMode]
+  ring
+
+/-- The exact level-one mode work identity `e_k' = M' s_k`. -/
+theorem mode_work_identity (k ν D : ℝ) (M M1 : ℝ → ℝ) (t : ℝ)
+    (h1 : HasDerivAt M (M1 t) t) :
+    HasDerivAt (fun s => energyMode k ν D (M s)) (M1 t * scalarMode k ν D (M t)) t := by
+  have h := (((((h1.fun_mul h1).div_const 2).const_add (k * k)).sub_const (ν / 4)).const_mul
+    k).div_const (levelR k ν D)
+  refine h.congr_deriv ?_
+  simp only [scalarMode]
+  ring
+
+/-- On the level-one orbit `M'' = -2M³ - νM` the scalar counterterm is `M (Λ²/2 + ν/4 log)`,
+    the subtraction used in `I_μ`. -/
+theorem level_one_counter (Λ μ ν m : ℝ) :
+    scalarCounter Λ μ m (-2 * m ^ 3 - ν * m) =
+      m * (Λ * Λ / 2 + ν / 4 * Real.log (Λ / μ)) := by
+  simp only [scalarCounter]
+  ring
+
+/-- Logarithmic primitive of the radial integrand in the variable `w = k² - A`. -/
+noncomputable def radialPrimitive (A B w : ℝ) : ℝ :=
+  (Real.sqrt (w * w + B) + A * Real.log (w + Real.sqrt (w * w + B))) / 2
+
+theorem add_sqrt_pos (B w : ℝ) (hB : 0 < B) : 0 < w + Real.sqrt (w * w + B) := by
+  have hq0 : 0 ≤ Real.sqrt (w * w + B) := Real.sqrt_nonneg _
+  have hq2 : Real.sqrt (w * w + B) * Real.sqrt (w * w + B) = w * w + B :=
+    Real.mul_self_sqrt (by nlinarith [mul_self_nonneg w])
+  by_contra h0
+  have h : w + Real.sqrt (w * w + B) ≤ 0 := not_lt.mp h0
+  nlinarith [mul_nonneg (show 0 ≤ Real.sqrt (w * w + B) - w by linarith)
+    (show 0 ≤ -(w + Real.sqrt (w * w + B)) by linarith)]
+
+/-- Algebraic core of the primitive's derivative, with `Q = √(w² + B)` kept abstract. -/
+theorem primitive_derivative_algebra (w A Q : ℝ) (hQ : Q ≠ 0) (hs : w + Q ≠ 0) :
+    ((1 * w + w * 1) / (2 * Q) + A * ((1 + (1 * w + w * 1) / (2 * Q)) / (w + Q))) / 2 =
+      (w + A) / (2 * Q) := by
+  field_simp
+  ring
+
+/-- Algebraic core of the chain rule for `k ↦ k² - A`. -/
+theorem chain_derivative_algebra (k A Q : ℝ) (hQ : Q ≠ 0) :
+    (k * k - A + A) / (2 * Q) * (1 * k + k * 1) = k * k * k / Q := by
+  field_simp
+  ring
+
+theorem radialPrimitive_hasDerivAt (A B w : ℝ) (hB : 0 < B) :
+    HasDerivAt (radialPrimitive A B) ((w + A) / (2 * Real.sqrt (w * w + B))) w := by
+  have hpos : 0 < w * w + B := by nlinarith [mul_self_nonneg w]
+  have hq : 0 < Real.sqrt (w * w + B) := Real.sqrt_pos.mpr hpos
+  have hsum := add_sqrt_pos B w hB
+  have hq' : Real.sqrt (w * w + B) ≠ 0 := hq.ne'
+  have hsum' : w + Real.sqrt (w * w + B) ≠ 0 := hsum.ne'
+  have hsq : HasDerivAt (fun y => y * y + B) (1 * w + w * 1) w :=
+    ((hasDerivAt_id' (x := w)).fun_mul (hasDerivAt_id' (x := w))).add_const B
+  have hQ := hsq.sqrt hpos.ne'
+  have hL := ((hasDerivAt_id' (x := w)).add hQ).log hsum'
+  have h := (hQ.add (hL.const_mul A)).div_const 2
+  have e : radialPrimitive A B =
+      fun y => (Real.sqrt (y * y + B) + A * Real.log (y + Real.sqrt (y * y + B))) / 2 := rfl
+  rw [e]
+  exact h.congr_deriv (primitive_derivative_algebra w A _ hq' hsum')
+
+/-- Exact finite-cutoff radial integral. -/
+theorem radial_integral (A B Λ : ℝ) (hB : 0 < B) :
+    ∫ k in (0:ℝ)..Λ, k * k * k / Real.sqrt ((k * k - A) * (k * k - A) + B) =
+      radialPrimitive A B (Λ * Λ - A) - radialPrimitive A B (-A) := by
+  have hd : ∀ k : ℝ, HasDerivAt (fun k => radialPrimitive A B (k * k - A))
+      (k * k * k / Real.sqrt ((k * k - A) * (k * k - A) + B)) k := by
+    intro k
+    have hk : HasDerivAt (fun y => y * y - A) (1 * k + k * 1) k :=
+      ((hasDerivAt_id' (x := k)).fun_mul (hasDerivAt_id' (x := k))).sub_const A
+    have h1 := (radialPrimitive_hasDerivAt A B (k * k - A) hB).comp k hk
+    have hq : 0 < Real.sqrt ((k * k - A) * (k * k - A) + B) :=
+      Real.sqrt_pos.mpr (by nlinarith [mul_self_nonneg (k * k - A)])
+    have hq' : Real.sqrt ((k * k - A) * (k * k - A) + B) ≠ 0 := hq.ne'
+    exact h1.congr_deriv (chain_derivative_algebra k A _ hq')
+  have hc : Continuous (fun k : ℝ => k * k * k / Real.sqrt ((k * k - A) * (k * k - A) + B)) :=
+    Continuous.div₀ (by fun_prop) (by fun_prop)
+      (fun k => (Real.sqrt_pos.mpr (by nlinarith [mul_self_nonneg (k * k - A)])).ne')
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun k _ => hd k)
+    (hc.intervalIntegrable 0 Λ)]
+  simp only [mul_zero, zero_sub]
+
+theorem sqrt_sub_tendsto (B : ℝ) (hB : 0 < B) :
+    Tendsto (fun w => Real.sqrt (w * w + B) - w) atTop (𝓝 0) := by
+  have hup : Tendsto (fun w : ℝ => B / w) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop tendsto_id
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hup ?_ ?_
+  · filter_upwards [eventually_gt_atTop 0] with w hw
+    show 0 ≤ Real.sqrt (w * w + B) - w
+    have h1 : Real.sqrt (w * w) ≤ Real.sqrt (w * w + B) := Real.sqrt_le_sqrt (by linarith)
+    rw [Real.sqrt_mul_self hw.le] at h1
+    linarith
+  · filter_upwards [eventually_gt_atTop 0] with w hw
+    show Real.sqrt (w * w + B) - w ≤ B / w
+    have hq0 : 0 ≤ Real.sqrt (w * w + B) := Real.sqrt_nonneg _
+    have hq2 : Real.sqrt (w * w + B) * Real.sqrt (w * w + B) = w * w + B :=
+      Real.mul_self_sqrt (by nlinarith [mul_self_nonneg w])
+    have h1 : Real.sqrt (w * w) ≤ Real.sqrt (w * w + B) := Real.sqrt_le_sqrt (by linarith)
+    rw [Real.sqrt_mul_self hw.le] at h1
+    rw [le_div_iff₀ hw]
+    nlinarith [mul_nonneg (sub_nonneg.mpr h1) hq0]
+
+theorem self_mul_tendsto : Tendsto (fun Λ : ℝ => Λ * Λ) atTop atTop := by
+  rw [tendsto_atTop_atTop]
+  intro b
+  refine ⟨max 1 b, fun a ha => ?_⟩
+  have h1 : 1 ≤ a := le_trans (le_max_left _ _) ha
+  have h2 : b ≤ a := le_trans (le_max_right _ _) ha
+  nlinarith
+
+theorem square_shift_tendsto (A : ℝ) : Tendsto (fun Λ : ℝ => Λ * Λ - A) atTop atTop := by
+  rw [tendsto_atTop_atTop]
+  intro b
+  refine ⟨max 1 (b + A), fun a ha => ?_⟩
+  have h1 : 1 ≤ a := le_trans (le_max_left _ _) ha
+  have h2 : b + A ≤ a := le_trans (le_max_right _ _) ha
+  nlinarith
+
+/-- Regularized level-one radial integral with sharp cutoff `Λ` and scale `μ`. -/
+noncomputable def cutoffIntegral (A B μ Λ : ℝ) : ℝ :=
+  (∫ k in (0:ℝ)..Λ, k * k * k / Real.sqrt ((k * k - A) * (k * k - A) + B))
+    - Λ * Λ / 2 - A * Real.log (Λ / μ)
+
+theorem ratio_tendsto (A B μ : ℝ) (hB : 0 < B) (hμ : 0 < μ) :
+    Tendsto (fun Λ : ℝ => (Λ * Λ - A + Real.sqrt ((Λ * Λ - A) * (Λ * Λ - A) + B)) /
+      ((Λ / μ) * (Λ / μ))) atTop (𝓝 (2 * μ ^ 2)) := by
+  have h1 : Tendsto (fun Λ : ℝ => Real.sqrt ((Λ * Λ - A) * (Λ * Λ - A) + B) - (Λ * Λ - A))
+      atTop (𝓝 0) := (sqrt_sub_tendsto B hB).comp (square_shift_tendsto A)
+  have h2 : Tendsto (fun Λ : ℝ =>
+      (Real.sqrt ((Λ * Λ - A) * (Λ * Λ - A) + B) - (Λ * Λ - A)) / (Λ * Λ)) atTop (𝓝 0) :=
+    h1.div_atTop self_mul_tendsto
+  have h3 : Tendsto (fun Λ : ℝ => A / (Λ * Λ)) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop self_mul_tendsto
+  have hlim : Tendsto (fun Λ : ℝ => μ ^ 2 * (2 - 2 * (A / (Λ * Λ)) +
+      (Real.sqrt ((Λ * Λ - A) * (Λ * Λ - A) + B) - (Λ * Λ - A)) / (Λ * Λ)))
+      atTop (𝓝 (μ ^ 2 * (2 - 2 * 0 + 0))) :=
+    ((tendsto_const_nhds.sub (h3.const_mul 2)).add h2).const_mul (μ ^ 2)
+  rw [show μ ^ 2 * (2 - 2 * 0 + 0) = 2 * μ ^ 2 by ring] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with Λ hΛ
+  have hΛ' : Λ ≠ 0 := hΛ.ne'
+  have hμ' : μ ≠ 0 := hμ.ne'
+  field_simp
+  ring
+
+/-- The regularized level-one integral converges, with the explicit logarithmic value. -/
+theorem cutoff_limit (A B μ : ℝ) (hB : 0 < B) (hμ : 0 < μ) :
+    Tendsto (cutoffIntegral A B μ) atTop
+      (𝓝 (-A / 2 + A / 2 * Real.log (2 * μ ^ 2) - radialPrimitive A B (-A))) := by
+  have h1 : Tendsto (fun Λ : ℝ => Real.sqrt ((Λ * Λ - A) * (Λ * Λ - A) + B) - (Λ * Λ - A))
+      atTop (𝓝 0) := (sqrt_sub_tendsto B hB).comp (square_shift_tendsto A)
+  have h2 : (2 : ℝ) * μ ^ 2 ≠ 0 := mul_ne_zero two_ne_zero (pow_ne_zero 2 hμ.ne')
+  have hlog := (ratio_tendsto A B μ hB hμ).log h2
+  have hg : Tendsto (fun Λ : ℝ =>
+      (Real.sqrt ((Λ * Λ - A) * (Λ * Λ - A) + B) - (Λ * Λ - A)) / 2 - A / 2 +
+        A / 2 * Real.log ((Λ * Λ - A + Real.sqrt ((Λ * Λ - A) * (Λ * Λ - A) + B)) /
+          ((Λ / μ) * (Λ / μ))) - radialPrimitive A B (-A))
+      atTop (𝓝 (0 / 2 - A / 2 + A / 2 * Real.log (2 * μ ^ 2) - radialPrimitive A B (-A))) :=
+    (((h1.div_const 2).sub_const (A / 2)).add (hlog.const_mul (A / 2))).sub_const _
+  rw [show (0:ℝ) / 2 - A / 2 + A / 2 * Real.log (2 * μ ^ 2) - radialPrimitive A B (-A) =
+    -A / 2 + A / 2 * Real.log (2 * μ ^ 2) - radialPrimitive A B (-A) by ring] at hg
+  refine hg.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with Λ hΛ
+  have hΛμ : Λ / μ ≠ 0 := div_ne_zero hΛ.ne' hμ.ne'
+  have hs : Λ * Λ - A + Real.sqrt ((Λ * Λ - A) * (Λ * Λ - A) + B) ≠ 0 :=
+    (add_sqrt_pos B (Λ * Λ - A) hB).ne'
+  simp only [cutoffIntegral]
+  rw [radial_integral A B Λ hB, Real.log_div hs (mul_ne_zero hΛμ hΛμ),
+    Real.log_mul hΛμ hΛμ]
+  simp only [radialPrimitive]
+  ring
+
+/-- The limit in the paper's arsinh form:
+    `I_μ = -A/2 - √(A²+B)/2 + (A/2) log(2μ²/√B) + (A/2) arsinh(A/√B)`. -/
+theorem arsinh_form (A B μ : ℝ) (hB : 0 < B) (hμ : 0 < μ) :
+    -A / 2 + A / 2 * Real.log (2 * μ ^ 2) - radialPrimitive A B (-A) =
+      -A / 2 - Real.sqrt (A ^ 2 + B) / 2 + A / 2 * Real.log (2 * μ ^ 2 / Real.sqrt B)
+        + A / 2 * Real.arsinh (A / Real.sqrt B) := by
+  have hb : 0 < Real.sqrt B := Real.sqrt_pos.mpr hB
+  have hb' : Real.sqrt B ≠ 0 := hb.ne'
+  have hb2 : Real.sqrt B * Real.sqrt B = B := Real.mul_self_sqrt hB.le
+  have hq2 : Real.sqrt (A ^ 2 + B) * Real.sqrt (A ^ 2 + B) = A ^ 2 + B :=
+    Real.mul_self_sqrt (by nlinarith [sq_nonneg A])
+  have hq0 : 0 ≤ Real.sqrt (A ^ 2 + B) := Real.sqrt_nonneg _
+  have hqA : 0 < Real.sqrt (A ^ 2 + B) - A := by nlinarith
+  have hqA' : 0 < A + Real.sqrt (A ^ 2 + B) := by nlinarith
+  have hP : radialPrimitive A B (-A) =
+      (Real.sqrt (A ^ 2 + B) + A * Real.log (Real.sqrt (A ^ 2 + B) - A)) / 2 := by
+    have e1 : (-A) * (-A) + B = A ^ 2 + B := by ring
+    simp only [radialPrimitive]
+    rw [e1, neg_add_eq_sub]
+  have hs : Real.sqrt (1 + (A / Real.sqrt B) ^ 2) = Real.sqrt (A ^ 2 + B) / Real.sqrt B := by
+    have e2 : 1 + (A / Real.sqrt B) ^ 2 = (Real.sqrt (A ^ 2 + B) / Real.sqrt B) ^ 2 := by
+      rw [div_pow, div_pow, eq_div_iff (pow_ne_zero 2 hb'), add_mul, one_mul,
+        div_mul_cancel₀ _ (pow_ne_zero 2 hb')]
+      nlinarith [hq2, hb2]
+    rw [e2]
+    exact Real.sqrt_sq (div_nonneg hq0 hb.le)
+  have hasinh : Real.arsinh (A / Real.sqrt B) =
+      Real.log (A + Real.sqrt (A ^ 2 + B)) - Real.log (Real.sqrt B) := by
+    rw [Real.arsinh, hs, ← add_div, Real.log_div hqA'.ne' hb']
+  have hm : (Real.sqrt (A ^ 2 + B) - A) * (A + Real.sqrt (A ^ 2 + B)) =
+      Real.sqrt B * Real.sqrt B := by
+    linear_combination hq2 - hb2
+  have hlog : Real.log (Real.sqrt (A ^ 2 + B) - A) + Real.log (A + Real.sqrt (A ^ 2 + B)) =
+      Real.log (Real.sqrt B) + Real.log (Real.sqrt B) := by
+    rw [← Real.log_mul hqA.ne' hqA'.ne', ← Real.log_mul hb' hb', hm]
+  have h2 : (2 : ℝ) * μ ^ 2 ≠ 0 := mul_ne_zero two_ne_zero (pow_ne_zero 2 hμ.ne')
+  rw [hP, hasinh, Real.log_div h2 hb']
+  linear_combination (-A / 2) * hlog
+
+/-- Special value at `ν = 0` (`A = 0`, `B = D/4`): `I_μ = -√D/4`. -/
+theorem massless_shift_value (D μ : ℝ) :
+    -0 / 2 + 0 / 2 * Real.log (2 * μ ^ 2) - radialPrimitive 0 (D / 4) (-0) = -Real.sqrt D / 4 := by
+  have h1 : radialPrimitive 0 (D / 4) (-0) = Real.sqrt (D / 4) / 2 := by
+    simp only [radialPrimitive]
+    norm_num
+  have h2 : Real.sqrt (D / 4) = Real.sqrt D / 2 := by
+    rw [Real.sqrt_div' D (by norm_num : (0:ℝ) ≤ 4),
+      show (4:ℝ) = 2 * 2 by norm_num, Real.sqrt_mul_self (by norm_num : (0:ℝ) ≤ 2)]
+  rw [h1, h2]
+  ring
+
+/-- Trace normalization with two Clifford blocks and measure `d³k/(2π)³`: `N = 1/π²`. -/
+theorem trace_normalization : 2 * (4 * Real.pi) / (2 * Real.pi) ^ 3 = 1 / Real.pi ^ 2 := by
+  rw [div_eq_div_iff (by positivity) (by positivity)]
+  ring
+
+end LevelOne
+
+end FHTN55Work
+
+#print axioms FHTN55Work.commutator_trace
+#print axioms FHTN55Work.work_identity
+#print axioms FHTN55Work.mass_work_identity
+#print axioms FHTN55Work.integrated_work_identity
+#print axioms FHTN55Work.traceCLM_apply
+#print axioms FHTN55Work.traceCLM_cyclic
+#print axioms FHTN55Work.matrix_work_identity
+#print axioms FHTN55Work.counter_work_identity
+#print axioms FHTN55Work.subtracted_work_identity
+#print axioms FHTN55Work.uniform_mul_bounded
+#print axioms FHTN55Work.cutoff_removal
+#print axioms FHTN55Work.energyMode_bloch
+#print axioms FHTN55Work.mode_work_identity
+#print axioms FHTN55Work.level_one_counter
+#print axioms FHTN55Work.add_sqrt_pos
+#print axioms FHTN55Work.primitive_derivative_algebra
+#print axioms FHTN55Work.chain_derivative_algebra
+#print axioms FHTN55Work.radialPrimitive_hasDerivAt
+#print axioms FHTN55Work.radial_integral
+#print axioms FHTN55Work.sqrt_sub_tendsto
+#print axioms FHTN55Work.self_mul_tendsto
+#print axioms FHTN55Work.square_shift_tendsto
+#print axioms FHTN55Work.ratio_tendsto
+#print axioms FHTN55Work.cutoff_limit
+#print axioms FHTN55Work.arsinh_form
+#print axioms FHTN55Work.massless_shift_value
+#print axioms FHTN55Work.trace_normalization
+
 
 
 end

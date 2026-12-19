@@ -1,6 +1,6 @@
 {
  "source": "FHT.lean",
- "sha256": "a8ebe086a3197a701f988d8bdd80e5ae67d3b5dfad1f527d75b4cea4899075f8",
+ "sha256": "f9b9c577ae669110baa8b474556bba2e595ed492b87523c881de0017b37cd362",
  "lean_toolchain": "leanprover/lean4:v4.36.0",
  "mathlib": "v4.36.0",
  "end_theorem": "FHTN50Physical.geometric_car_completion",
@@ -10,14 +10,18 @@
   "FHTN50Physical.continuum_identification",
   "FHTN50CAR.canonical_isomorphism",
   "FHTN51Transition.uniform_cycle_transitions",
-  "FHTN39Bridge.cycle_flat_conformal_hadamard"
+  "FHTN39Bridge.cycle_flat_conformal_hadamard",
+  "FHTN52Stress.stress_bound",
+  "FHTN53Cesaro.cesaro_limit_exists",
+  "FHTN54StressBound.stress_uniform",
+  "FHTN55Work.subtracted_work_identity"
  ],
  "permitted_axioms": [
   "propext",
   "Classical.choice",
   "Quot.sound"
  ],
- "report_count": 3762,
+ "report_count": 3789,
  "expected_reports": [
   "FHT.level1_bloch_x",
   "FHT.level1_bloch_y",
@@ -3780,6 +3784,33 @@
   "FHTN54StressBound.split_bound",
   "FHTN54StressBound.stress_bounded",
   "FHTN54StressBound.energy_bounded",
-  "FHTN54StressBound.stress_uniform"
+  "FHTN54StressBound.stress_uniform",
+  "FHTN55Work.commutator_trace",
+  "FHTN55Work.work_identity",
+  "FHTN55Work.mass_work_identity",
+  "FHTN55Work.integrated_work_identity",
+  "FHTN55Work.traceCLM_apply",
+  "FHTN55Work.traceCLM_cyclic",
+  "FHTN55Work.matrix_work_identity",
+  "FHTN55Work.counter_work_identity",
+  "FHTN55Work.subtracted_work_identity",
+  "FHTN55Work.uniform_mul_bounded",
+  "FHTN55Work.cutoff_removal",
+  "FHTN55Work.energyMode_bloch",
+  "FHTN55Work.mode_work_identity",
+  "FHTN55Work.level_one_counter",
+  "FHTN55Work.add_sqrt_pos",
+  "FHTN55Work.primitive_derivative_algebra",
+  "FHTN55Work.chain_derivative_algebra",
+  "FHTN55Work.radialPrimitive_hasDerivAt",
+  "FHTN55Work.radial_integral",
+  "FHTN55Work.sqrt_sub_tendsto",
+  "FHTN55Work.self_mul_tendsto",
+  "FHTN55Work.square_shift_tendsto",
+  "FHTN55Work.ratio_tendsto",
+  "FHTN55Work.cutoff_limit",
+  "FHTN55Work.arsinh_form",
+  "FHTN55Work.massless_shift_value",
+  "FHTN55Work.trace_normalization"
  ]
 }

@@ -4,7 +4,17 @@ This repository contains the machine-verified proof of the Floquet–Hadamard th
 
 **Theorem.** For every smooth real periodic mass, the free Dirac field on Minkowski spacetime admits a pure, period-invariant state on the CAR C*-algebra whose two-point distribution satisfies the microlocal Hadamard condition. The same holds on flat cubic three-tori for almost every side length, simultaneously for all eight spin structures.
 
-End theorem: `FHTN50Physical.geometric_car_completion` in `FHT.lean`. The file also proves the uniform-in-cycle transition bound (`FHTN51Transition.uniform_cycle_transitions`) and the application to the radiation cycle of the Gauss–Lamé theorem (`FHTN39Bridge.cycle_flat_conformal_hadamard`).
+End theorem: `FHTN50Physical.geometric_car_completion` in `FHT.lean`. The file also proves the application to the radiation cycle of the Gauss–Lamé theorem (`FHTN39Bridge.cycle_flat_conformal_hadamard`) and the following results of Sections 5 and 8 of the paper:
+
+| Result | Lean |
+|---|---|
+| Uniform-in-cycle transition bound relative to the Hadamard reference | `FHTN51Transition.uniform_cycle_transitions` |
+| Sharp transition constant and stress bound c·D₁(0) | `FHTN52Stress.sharp_uniform_transitions`, `FHTN52Stress.stress_bound` |
+| Cesàro-averaged state: existence of the limit, rate 1/N | `FHTN53Cesaro.cesaro_limit_exists`, `FHTN53Cesaro.cesaro_limit_distance` |
+| Dirac stress and energy density uniformly bounded in space and time | `FHTN54StressBound.stress_uniform`, `FHTN54StressBound.energy_bounded` |
+| Energy-compatible finite subtraction: work identity, counterterms, cutoff removal, I_µ | `FHTN55Work.work_identity`, `FHTN55Work.subtracted_work_identity`, `FHTN55Work.cutoff_removal`, `FHTN55Work.arsinh_form` |
+
+`FHTN24A` contains only the relative observables (trace jets, split energy and stress densities) needed by `FHTN54StressBound`. No absolute renormalized stress value is claimed.
 
 ## Verification
 
@@ -18,7 +28,7 @@ Three independent workflows run on every push. Each archives its complete record
 
 `verification-manifest.json` fixes the SHA-256 checksum of `FHT.lean`, the list of expected axiom reports and the principal theorems. The Lean and Nanoda workflows refuse to run on any other source.
 
-GitHub deletes workflow artifacts after 90 days. The records of the reference run are therefore also attached to the release of this repository.
+GitHub deletes workflow artifacts after 90 days. The records of the reference run are therefore also attached to the release of this repository, individually and as one combined archive.
 
 ## Related
 

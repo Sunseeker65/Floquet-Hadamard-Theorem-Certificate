@@ -48928,6 +48928,1226 @@ end FHTN51Transition
 #print axioms FHTN51Transition.leakage_le
 #print axioms FHTN51Transition.uniform_cycle_transitions
 
+/-! N24A (excerpt of N24 needed by N54): relative observables on the actual FHT kernels.
+Trace jets, currents, split energy and stress densities of the continuum and torus
+covariances, with smoothness, continuity, symmetry and coincidence-limit statements.
+The Hamiltonian covariance convention is used. The absolute-subtraction interface of
+the later N24 parts is not part of this certificate. -/
+
+
+namespace FHTN24A
+open FHTLSeries FHTLCompletion FHTN21D FHTN21C FHTN17A FHTNTorusLattice FHTNTorusFourier
+open MeasureTheory Set Filter Topology
+local notation "P" => FHTN7.PSpace
+local notation "Ev" => FHTNSpacetime.Event
+local notation "S" => FHTNKernel.S
+local notation "C" => FHTN12A.E
+set_option maxHeartbeats 8000000
+
+
+theorem continuum_geometric_relative {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (hM : Smooth M) (hT : 0<T) (hp : Function.Periodic M T)  (e : P ≃L[ℝ] C) :
+    (FHTN12A.matrixWavefront e (FHTN4Position.chosenPosition G)=FHTN13E.geometricRelation e) ∧ ∀ (w : S × S → List P) (a : S × S → Ev → ℂ),
+      (∀ ij, SmoothFn (a ij)) → SmoothFn (continuumContraction G w a) :=
+  ⟨FHTN23H.continuum_chosen_geometric_hadamard G hM hT hp e, fun w a ha => continuum_contraction_smooth G hM hT hp w a ha⟩
+#print axioms FHTN24A.continuum_geometric_relative
+
+
+def continuumTraceJet {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ)  (A : FHTN7.Matrix4) (w : List P) : Ev → ℂ :=
+  continuumContraction G (fun _ => w) (fun ij _ => A ij.2 ij.1)
+
+
+theorem continuum_trace_jet_smooth {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (hM : Smooth M) (hT : 0<T) (hp : Function.Periodic M T)  (A : FHTN7.Matrix4) (w : List P) : SmoothFn (continuumTraceJet G A w) :=
+  continuum_contraction_smooth G hM hT hp _ _ (fun _ => contDiff_const)
+#print axioms FHTN24A.continuum_trace_jet_smooth
+
+
+theorem continuum_trace_jet_add {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ)  (A B : FHTN7.Matrix4) (w : List P) (x : Ev) :
+    continuumTraceJet G (A+B) w x=continuumTraceJet G A w x+continuumTraceJet G B w x :=
+  continuum_contraction_add_weights G _ _ _ x
+#print axioms FHTN24A.continuum_trace_jet_add
+
+
+theorem continuum_trace_jet_scale {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ)  (A : FHTN7.Matrix4) (r : ℂ) (w : List P) (x : Ev) :
+    continuumTraceJet G (r • A) w x=r*continuumTraceJet G A w x :=
+  continuum_contraction_scale_weights G _ _ r x
+#print axioms FHTN24A.continuum_trace_jet_scale
+
+
+theorem continuum_trace_jet_zero {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ)  (w : List P) (x : Ev) :
+    continuumTraceJet G 0 w x=0 := continuum_contraction_zero_weights G _ x
+#print axioms FHTN24A.continuum_trace_jet_zero
+
+
+def continuumCurrent {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ)  (A : FHTN7.Matrix4) : Ev → ℝ :=
+  fun x => (continuumTraceJet G A [] x).re
+
+def continuumSplit {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ)  (A : FHTN7.Matrix4) (v : Ev) : Ev → ℝ :=
+  fun x => (Complex.I * continuumTraceJet G A [splitDirection v] x).re / 2
+
+
+theorem continuum_current_continuous {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (hM : Smooth M) (hT : 0<T) (hp : Function.Periodic M T)  (A : FHTN7.Matrix4) : Continuous (continuumCurrent G A) :=
+  Complex.continuous_re.comp ((continuum_trace_jet_smooth G hM hT hp A []).continuous)
+#print axioms FHTN24A.continuum_current_continuous
+
+
+theorem continuum_split_continuous {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (hM : Smooth M) (hT : 0<T) (hp : Function.Periodic M T)  (A : FHTN7.Matrix4) (v : Ev) : Continuous (continuumSplit G A v) :=
+  (Complex.continuous_re.comp (continuous_const.mul ((continuum_trace_jet_smooth G hM hT hp A [splitDirection v]).continuous))).div_const 2
+#print axioms FHTN24A.continuum_split_continuous
+
+
+def continuumSymmetric {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ)  (A B : FHTN7.Matrix4) (u v : Ev) : Ev → ℝ :=
+  fun x => (continuumSplit G A v x + continuumSplit G B u x)/2
+
+
+theorem continuum_symmetric_swap {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ)  (A B : FHTN7.Matrix4) (u v x : Ev) :
+    continuumSymmetric G A B u v x=continuumSymmetric G B A v u x := by
+  unfold continuumSymmetric; ring
+#print axioms FHTN24A.continuum_symmetric_swap
+
+
+theorem continuum_symmetric_continuous {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (hM : Smooth M) (hT : 0<T) (hp : Function.Periodic M T)  (A B : FHTN7.Matrix4) (u v : Ev) : Continuous (continuumSymmetric G A B u v) :=
+  ((continuum_split_continuous G hM hT hp A v).add (continuum_split_continuous G hM hT hp B u)).div_const 2
+#print axioms FHTN24A.continuum_symmetric_continuous
+
+
+def continuumScalarDensity {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ)  : Ev → ℝ := continuumCurrent G FHTNDirac.beta
+
+def continuumEnergy {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ)  : Ev → ℝ := continuumSplit G 1 (1,0)
+
+def continuumCharge {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ)  : Ev → ℝ := continuumCurrent G 1
+
+def continuumStress {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ)  (j k : Fin 3) : Ev → ℝ :=
+  continuumSymmetric G (FHTN8Dirac.ax j) (FHTN8Dirac.ax k)
+    (0,fun a => if a=j then -1 else 0) (0,fun a => if a=k then -1 else 0)
+
+
+theorem continuum_scalardensity_continuous {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (hM : Smooth M) (hT : 0<T) (hp : Function.Periodic M T)  : Continuous (continuumScalarDensity G) := continuum_current_continuous G hM hT hp FHTNDirac.beta
+#print axioms FHTN24A.continuum_scalardensity_continuous
+
+
+theorem continuum_energy_continuous {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (hM : Smooth M) (hT : 0<T) (hp : Function.Periodic M T)  : Continuous (continuumEnergy G) := continuum_split_continuous G hM hT hp 1 (1,0)
+#print axioms FHTN24A.continuum_energy_continuous
+
+
+theorem continuum_charge_continuous {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (hM : Smooth M) (hT : 0<T) (hp : Function.Periodic M T)  : Continuous (continuumCharge G) := continuum_current_continuous G hM hT hp 1
+#print axioms FHTN24A.continuum_charge_continuous
+
+
+theorem continuum_stress_symmetric {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ)  (j k : Fin 3) (x : Ev) :
+    continuumStress G j k x=continuumStress G k j x :=
+  continuum_symmetric_swap G _ _ _ _ x
+#print axioms FHTN24A.continuum_stress_symmetric
+
+
+theorem continuum_stress_continuous {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (hM : Smooth M) (hT : 0<T) (hp : Function.Periodic M T)  (j k : Fin 3) : Continuous (continuumStress G j k) :=
+  continuum_symmetric_continuous G hM hT hp _ _ _ _
+#print axioms FHTN24A.continuum_stress_continuous
+
+
+theorem continuum_coincidence_limit {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (hM : Smooth M) (hT : 0<T) (hp : Function.Periodic M T)  (i j : S) (w : List P) (x : Ev) :
+    Filter.Tendsto (jet (FHTNKernel.physicalDifference G i j) w) (nhds (diagonal x))
+      (nhds (continuumJet G i j w x)) :=
+  ((jet_smooth _ (continuum_physical_smooth G hM hT hp i j) w).continuous.continuousAt)
+#print axioms FHTN24A.continuum_coincidence_limit
+
+
+theorem torus_geometric_relative {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (hM : Smooth M) (hT : 0<T) (hp : Function.Periodic M T) (θ : Shift) (hθ : ∀ j, |θ j|≤1) (l : ℝ) (hl : 0<l) (hR : RapidSample G θ l) (e : P ≃L[ℝ] C) :
+    (FHTN12A.matrixWavefront e (FHTN11.chosen θ hθ l hl G)=FHTN13F.torusGeometricRelation l e) ∧ ∀ (w : S × S → List P) (a : S × S → Ev → ℂ),
+      (∀ ij, SmoothFn (a ij)) → SmoothFn (torusContraction G θ l w a) :=
+  ⟨FHTN23H.torus_chosen_geometric_hadamard G hM hT hp θ hθ l hl hR e, fun w a ha => torus_contraction_smooth G hM hT hp θ hθ l hl hR w a ha⟩
+#print axioms FHTN24A.torus_geometric_relative
+
+
+def torusTraceJet {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (θ : Shift) (l : ℝ) (A : FHTN7.Matrix4) (w : List P) : Ev → ℂ :=
+  torusContraction G θ l (fun _ => w) (fun ij _ => A ij.2 ij.1)
+
+
+theorem torus_trace_jet_smooth {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (hM : Smooth M) (hT : 0<T) (hp : Function.Periodic M T) (θ : Shift) (hθ : ∀ j, |θ j|≤1) (l : ℝ) (hl : 0<l) (hR : RapidSample G θ l) (A : FHTN7.Matrix4) (w : List P) : SmoothFn (torusTraceJet G θ l A w) :=
+  torus_contraction_smooth G hM hT hp θ hθ l hl hR _ _ (fun _ => contDiff_const)
+#print axioms FHTN24A.torus_trace_jet_smooth
+
+
+theorem torus_trace_jet_add {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (θ : Shift) (l : ℝ) (A B : FHTN7.Matrix4) (w : List P) (x : Ev) :
+    torusTraceJet G θ l (A+B) w x=torusTraceJet G θ l A w x+torusTraceJet G θ l B w x :=
+  torus_contraction_add_weights G θ l _ _ _ x
+#print axioms FHTN24A.torus_trace_jet_add
+
+
+theorem torus_trace_jet_scale {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (θ : Shift) (l : ℝ) (A : FHTN7.Matrix4) (r : ℂ) (w : List P) (x : Ev) :
+    torusTraceJet G θ l (r • A) w x=r*torusTraceJet G θ l A w x :=
+  torus_contraction_scale_weights G θ l _ _ r x
+#print axioms FHTN24A.torus_trace_jet_scale
+
+
+theorem torus_trace_jet_zero {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (θ : Shift) (l : ℝ) (w : List P) (x : Ev) :
+    torusTraceJet G θ l 0 w x=0 := torus_contraction_zero_weights G θ l _ x
+#print axioms FHTN24A.torus_trace_jet_zero
+
+
+def torusCurrent {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (θ : Shift) (l : ℝ) (A : FHTN7.Matrix4) : Ev → ℝ :=
+  fun x => (torusTraceJet G θ l A [] x).re
+
+def torusSplit {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (θ : Shift) (l : ℝ) (A : FHTN7.Matrix4) (v : Ev) : Ev → ℝ :=
+  fun x => (Complex.I * torusTraceJet G θ l A [splitDirection v] x).re / 2
+
+
+theorem torus_current_continuous {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (hM : Smooth M) (hT : 0<T) (hp : Function.Periodic M T) (θ : Shift) (hθ : ∀ j, |θ j|≤1) (l : ℝ) (hl : 0<l) (hR : RapidSample G θ l) (A : FHTN7.Matrix4) : Continuous (torusCurrent G θ l A) :=
+  Complex.continuous_re.comp ((torus_trace_jet_smooth G hM hT hp θ hθ l hl hR A []).continuous)
+#print axioms FHTN24A.torus_current_continuous
+
+
+theorem torus_split_continuous {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (hM : Smooth M) (hT : 0<T) (hp : Function.Periodic M T) (θ : Shift) (hθ : ∀ j, |θ j|≤1) (l : ℝ) (hl : 0<l) (hR : RapidSample G θ l) (A : FHTN7.Matrix4) (v : Ev) : Continuous (torusSplit G θ l A v) :=
+  (Complex.continuous_re.comp (continuous_const.mul ((torus_trace_jet_smooth G hM hT hp θ hθ l hl hR A [splitDirection v]).continuous))).div_const 2
+#print axioms FHTN24A.torus_split_continuous
+
+
+def torusSymmetric {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (θ : Shift) (l : ℝ) (A B : FHTN7.Matrix4) (u v : Ev) : Ev → ℝ :=
+  fun x => (torusSplit G θ l A v x + torusSplit G θ l B u x)/2
+
+
+theorem torus_symmetric_swap {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (θ : Shift) (l : ℝ) (A B : FHTN7.Matrix4) (u v x : Ev) :
+    torusSymmetric G θ l A B u v x=torusSymmetric G θ l B A v u x := by
+  unfold torusSymmetric; ring
+#print axioms FHTN24A.torus_symmetric_swap
+
+
+theorem torus_symmetric_continuous {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (hM : Smooth M) (hT : 0<T) (hp : Function.Periodic M T) (θ : Shift) (hθ : ∀ j, |θ j|≤1) (l : ℝ) (hl : 0<l) (hR : RapidSample G θ l) (A B : FHTN7.Matrix4) (u v : Ev) : Continuous (torusSymmetric G θ l A B u v) :=
+  ((torus_split_continuous G hM hT hp θ hθ l hl hR A v).add (torus_split_continuous G hM hT hp θ hθ l hl hR B u)).div_const 2
+#print axioms FHTN24A.torus_symmetric_continuous
+
+
+def torusScalarDensity {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (θ : Shift) (l : ℝ) : Ev → ℝ := torusCurrent G θ l FHTNDirac.beta
+
+def torusEnergy {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (θ : Shift) (l : ℝ) : Ev → ℝ := torusSplit G θ l 1 (1,0)
+
+def torusCharge {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (θ : Shift) (l : ℝ) : Ev → ℝ := torusCurrent G θ l 1
+
+def torusStress {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (θ : Shift) (l : ℝ) (j k : Fin 3) : Ev → ℝ :=
+  torusSymmetric G θ l (FHTN8Dirac.ax j) (FHTN8Dirac.ax k)
+    (0,fun a => if a=j then -1 else 0) (0,fun a => if a=k then -1 else 0)
+
+
+theorem torus_scalardensity_continuous {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (hM : Smooth M) (hT : 0<T) (hp : Function.Periodic M T) (θ : Shift) (hθ : ∀ j, |θ j|≤1) (l : ℝ) (hl : 0<l) (hR : RapidSample G θ l) : Continuous (torusScalarDensity G θ l) := torus_current_continuous G hM hT hp θ hθ l hl hR FHTNDirac.beta
+#print axioms FHTN24A.torus_scalardensity_continuous
+
+
+theorem torus_energy_continuous {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (hM : Smooth M) (hT : 0<T) (hp : Function.Periodic M T) (θ : Shift) (hθ : ∀ j, |θ j|≤1) (l : ℝ) (hl : 0<l) (hR : RapidSample G θ l) : Continuous (torusEnergy G θ l) := torus_split_continuous G hM hT hp θ hθ l hl hR 1 (1,0)
+#print axioms FHTN24A.torus_energy_continuous
+
+
+theorem torus_charge_continuous {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (hM : Smooth M) (hT : 0<T) (hp : Function.Periodic M T) (θ : Shift) (hθ : ∀ j, |θ j|≤1) (l : ℝ) (hl : 0<l) (hR : RapidSample G θ l) : Continuous (torusCharge G θ l) := torus_current_continuous G hM hT hp θ hθ l hl hR 1
+#print axioms FHTN24A.torus_charge_continuous
+
+
+theorem torus_stress_symmetric {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (θ : Shift) (l : ℝ) (j k : Fin 3) (x : Ev) :
+    torusStress G θ l j k x=torusStress G θ l k j x :=
+  torus_symmetric_swap G θ l _ _ _ _ x
+#print axioms FHTN24A.torus_stress_symmetric
+
+
+theorem torus_stress_continuous {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (hM : Smooth M) (hT : 0<T) (hp : Function.Periodic M T) (θ : Shift) (hθ : ∀ j, |θ j|≤1) (l : ℝ) (hl : 0<l) (hR : RapidSample G θ l) (j k : Fin 3) : Continuous (torusStress G θ l j k) :=
+  torus_symmetric_continuous G hM hT hp θ hθ l hl hR _ _ _ _
+#print axioms FHTN24A.torus_stress_continuous
+
+
+theorem torus_coincidence_limit {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (hM : Smooth M) (hT : 0<T) (hp : Function.Periodic M T) (θ : Shift) (hθ : ∀ j, |θ j|≤1) (l : ℝ) (hl : 0<l) (hR : RapidSample G θ l) (i j : S) (w : List P) (x : Ev) :
+    Filter.Tendsto (jet (FHTNTorusCover.pairKernel G θ l i j) w) (nhds (diagonal x))
+      (nhds (torusJet G θ l i j w x)) :=
+  ((jet_smooth _ (torus_physical_smooth G hM hT hp θ hθ l hl hR i j) w).continuous.continuousAt)
+#print axioms FHTN24A.torus_coincidence_limit
+
+
+end FHTN24A
+
+/- N52. Sharp transition constant and first-order stress bound (V3.1, Section 5).
+   Part 1 sharpens N51: the transition amplitude out of the reference polarization
+   after any number of periods is at most 2δ, δ = ‖P - Q_H‖, so the transition
+   probability satisfies |β_j|² ≤ 4δ² as in the paper. For the selected projector,
+   which is the nearest invariant one, δ is the minimal distance of Proposition 3.
+   The same insertion gives the uniform bound ‖U^j Q_H U^{-j} - Q_H‖ ≤ 2δ used for
+   the Cesàro averaged covariance. Part 2 formalizes the stress bound: for a second
+   homogeneous covariance C, the transported difference keeps its weighted norm
+   D_s(t) = D_s(0), and the difference of a first-order stress bilinear (zeroth
+   order part, one momentum factor, one time derivative through H_k) is bounded by
+   a constant times D_1(0), uniformly for all real times. -/
+namespace FHTN52Stress
+open MeasureTheory
+open scoped Matrix.Norms.L2Operator
+open FHTLCompletion
+
+abbrev Mat := FHTMResonance.Mat
+abbrev V := FHTMContinuum.V
+
+/-- Sharp leakage: only commutation with `P` and the projection property of `Q`
+    are used. -/
+theorem sharp_leakage_bound (P Q W : Mat) (hQs : star Q = Q) (hQi : Q * Q = Q)
+    (hW : ‖W‖ ≤ 1) (hc : W * P = P * W) :
+    ‖(1 - Q) * W * Q‖ ≤ 2 * ‖P - Q‖ := by
+  have hQQ : (1 - Q) * Q = 0 := by rw [sub_mul, one_mul, hQi, sub_self]
+  have hid : (1 - Q) * (W * (Q - P) - (Q - P) * W) * Q =
+      (1 - Q) * W * (Q * Q) - (1 - Q) * (W * P) * Q - (1 - Q) * Q * (W * Q) +
+        (1 - Q) * (P * W) * Q := by
+    noncomm_ring
+  rw [hQi, hc, hQQ, zero_mul, sub_zero, sub_add_cancel] at hid
+  rw [← hid]
+  have ha := FHTN51Transition.complement_norm_le_one Q hQs hQi
+  have hq := FHTN51Transition.projection_norm_le_one Q hQs hQi
+  have hs : ‖Q - P‖ = ‖P - Q‖ := norm_sub_rev _ _
+  have hX : ‖W * (Q - P) - (Q - P) * W‖ ≤ 2 * ‖P - Q‖ := by
+    calc ‖W * (Q - P) - (Q - P) * W‖ ≤ ‖W * (Q - P)‖ + ‖(Q - P) * W‖ := norm_sub_le _ _
+      _ ≤ ‖W‖ * ‖Q - P‖ + ‖Q - P‖ * ‖W‖ := add_le_add (norm_mul_le _ _) (norm_mul_le _ _)
+      _ ≤ 1 * ‖Q - P‖ + ‖Q - P‖ * 1 := by gcongr
+      _ = 2 * ‖P - Q‖ := by rw [hs]; ring
+  calc ‖(1 - Q) * (W * (Q - P) - (Q - P) * W) * Q‖
+      ≤ ‖(1 - Q) * (W * (Q - P) - (Q - P) * W)‖ * ‖Q‖ := norm_mul_le _ _
+    _ ≤ ‖1 - Q‖ * ‖W * (Q - P) - (Q - P) * W‖ * ‖Q‖ := by gcongr; exact norm_mul_le _ _
+    _ ≤ 1 * (2 * ‖P - Q‖) * 1 := by gcongr
+    _ = 2 * ‖P - Q‖ := by ring
+
+/-- Squared form: the transition probability is at most `4δ²`. -/
+theorem sharp_leakage_sq (P Q W : Mat) (hQs : star Q = Q) (hQi : Q * Q = Q)
+    (hW : ‖W‖ ≤ 1) (hc : W * P = P * W) :
+    ‖(1 - Q) * W * Q‖ ^ 2 ≤ 4 * ‖P - Q‖ ^ 2 := by
+  have h := sharp_leakage_bound P Q W hQs hQi hW hc
+  have h0 := norm_nonneg ((1 - Q) * W * Q)
+  have hd := norm_nonneg (P - Q)
+  nlinarith
+
+variable {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ)
+
+theorem sharp_leakage_le (j : ℕ) (k : ℝ) :
+    FHTN51Transition.leakage G j k ≤
+      2 * ‖FHTMResonance.selected G k - FHTMResonance.reference G k‖ := by
+  obtain ⟨hQi, hQs, -, -⟩ := G.reference_projection k
+  unfold FHTN51Transition.leakage
+  exact sharp_leakage_bound (FHTMResonance.selected G k) (FHTMResonance.reference G k)
+    ((G.selection.flow.U k T 0) ^ j) hQs hQi
+    (FHTN51Transition.monodromy_pow_norm G k j) (FHTN51Transition.monodromy_pow_commutes G k j)
+
+/-- Paper, Section 5: `sup_j |β_j|² ≤ 4δ²`. -/
+theorem transition_probability_le (j : ℕ) (k : ℝ) :
+    FHTN51Transition.leakage G j k ^ 2 ≤
+      4 * ‖FHTMResonance.selected G k - FHTMResonance.reference G k‖ ^ 2 := by
+  have h := sharp_leakage_le G j k
+  have h0 : 0 ≤ FHTN51Transition.leakage G j k := by
+    unfold FHTN51Transition.leakage
+    exact norm_nonneg _
+  have hd := norm_nonneg (FHTMResonance.selected G k - FHTMResonance.reference G k)
+  nlinarith
+
+theorem distance_le_two (k : ℝ) :
+    ‖FHTMResonance.selected G k - FHTMResonance.reference G k‖ ≤ 2 := by
+  obtain ⟨hQi, hQs, -, -⟩ := G.reference_projection k
+  have hp := FHTN51Transition.projection_norm_le_one _ (FHTN51Transition.selected_star G k)
+    (FHTN51Transition.selected_idempotent G k)
+  have hq := FHTN51Transition.projection_norm_le_one _ hQs hQi
+  calc ‖FHTMResonance.selected G k - FHTMResonance.reference G k‖
+      ≤ ‖FHTMResonance.selected G k‖ + ‖FHTMResonance.reference G k‖ := norm_sub_le _ _
+    _ ≤ 1 + 1 := add_le_add hp hq
+    _ = 2 := by norm_num
+
+/-- Uniform amplitude majorant with the sharp constant 2. -/
+theorem sharp_uniform_transitions (hT : 0 < T) (s : ℕ) :
+    Integrable (fun x : V => 2 * FHTMContinuum.weightedError G s x) volume ∧
+      ∀ (j : ℕ) (x : V),
+        (1 + ‖x‖) ^ s * FHTN51Transition.leakage G j ‖x‖ ≤
+          2 * FHTMContinuum.weightedError G s x := by
+  refine ⟨(FHTMContinuum.continuum_all_weights G hT s).const_mul 2, ?_⟩
+  intro j x
+  calc (1 + ‖x‖) ^ s * FHTN51Transition.leakage G j ‖x‖
+      ≤ (1 + ‖x‖) ^ s *
+          (2 * ‖FHTMResonance.selected G ‖x‖ - FHTMResonance.reference G ‖x‖‖) :=
+        mul_le_mul_of_nonneg_left (sharp_leakage_le G j ‖x‖) (by positivity)
+    _ = 2 * FHTMContinuum.weightedError G s x := by
+        unfold FHTMContinuum.weightedError
+        ring
+
+/-- Paper, Section 5: `∫ (1+k)^s sup_j |β_j(k)|² d³k < ∞`, via one integrable
+    majorant valid for every number of periods. -/
+theorem probability_uniform_transitions (hT : 0 < T) (s : ℕ) :
+    Integrable (fun x : V => 8 * FHTMContinuum.weightedError G s x) volume ∧
+      ∀ (j : ℕ) (x : V),
+        (1 + ‖x‖) ^ s * FHTN51Transition.leakage G j ‖x‖ ^ 2 ≤
+          8 * FHTMContinuum.weightedError G s x := by
+  refine ⟨(FHTMContinuum.continuum_all_weights G hT s).const_mul 8, ?_⟩
+  intro j x
+  have hp := transition_probability_le G j ‖x‖
+  have hd := distance_le_two G ‖x‖
+  have h0 := norm_nonneg (FHTMResonance.selected G ‖x‖ - FHTMResonance.reference G ‖x‖)
+  have hw : 0 ≤ (1 + ‖x‖) ^ s := by positivity
+  have hsq : FHTN51Transition.leakage G j ‖x‖ ^ 2 ≤
+      8 * ‖FHTMResonance.selected G ‖x‖ - FHTMResonance.reference G ‖x‖‖ := by
+    nlinarith
+  calc (1 + ‖x‖) ^ s * FHTN51Transition.leakage G j ‖x‖ ^ 2
+      ≤ (1 + ‖x‖) ^ s *
+          (8 * ‖FHTMResonance.selected G ‖x‖ - FHTMResonance.reference G ‖x‖‖) :=
+        mul_le_mul_of_nonneg_left hsq hw
+    _ = 8 * FHTMContinuum.weightedError G s x := by
+        unfold FHTMContinuum.weightedError
+        ring
+
+theorem pow_unitary (U : Mat) (hU : star U * U = 1) (j : ℕ) : star (U ^ j) * U ^ j = 1 := by
+  induction j with
+  | zero => rw [pow_zero, star_one, one_mul]
+  | succ n ih =>
+    rw [pow_succ, star_mul, show star U * star (U ^ n) * (U ^ n * U) =
+      star U * (star (U ^ n) * U ^ n) * U by noncomm_ring, ih, mul_one, hU]
+
+theorem pow_unitary_right (U : Mat) (hU : U * star U = 1) (j : ℕ) :
+    U ^ j * star (U ^ j) = 1 := by
+  induction j with
+  | zero => rw [pow_zero, star_one, one_mul]
+  | succ n ih =>
+    rw [pow_succ, star_mul, show U ^ n * U * (star U * star (U ^ n)) =
+      U ^ n * (U * star U) * star (U ^ n) by noncomm_ring, hU, mul_one, ih]
+
+/-- Insertion of an invariant projector into a unitary conjugation of `Q`. -/
+theorem conjugation_bound (P Q W : Mat) (hW : star W * W = 1) (hW' : W * star W = 1)
+    (hc : W * P = P * W) :
+    ‖W * Q * star W - Q‖ ≤ 2 * ‖P - Q‖ := by
+  have hP : W * P * star W = P := by rw [hc, mul_assoc, hW', mul_one]
+  have hid : W * Q * star W - Q =
+      W * (Q - P) * star W + (W * P * star W - P) + (P - Q) := by
+    noncomm_ring
+  rw [hid, hP, sub_self, add_zero]
+  have hn : ‖W‖ = 1 := FHTDiracFlow.unitary_norm_one W hW
+  have hs : ‖star W‖ = 1 :=
+    FHTDiracFlow.unitary_norm_one (star W) (by rw [star_star]; exact hW')
+  calc ‖W * (Q - P) * star W + (P - Q)‖ ≤ ‖W * (Q - P) * star W‖ + ‖P - Q‖ :=
+        norm_add_le _ _
+    _ ≤ ‖W * (Q - P)‖ * ‖star W‖ + ‖P - Q‖ := by gcongr; exact norm_mul_le _ _
+    _ ≤ ‖W‖ * ‖Q - P‖ * ‖star W‖ + ‖P - Q‖ := by gcongr; exact norm_mul_le _ _
+    _ = 2 * ‖P - Q‖ := by rw [hn, hs, norm_sub_rev Q P]; ring
+
+/-- Reference polarization conjugated by `j` monodromies. -/
+def cesaroTerm (j : ℕ) (k : ℝ) : Mat :=
+  (G.selection.flow.U k T 0) ^ j * FHTMResonance.reference G k *
+    star ((G.selection.flow.U k T 0) ^ j)
+
+/-- Paper, Section 5: `‖U^j Q_H U^{-j} - Q_H‖ ≤ 2δ` uniformly in `j`. -/
+theorem cesaro_term_bound (j : ℕ) (k : ℝ) :
+    ‖cesaroTerm G j k - FHTMResonance.reference G k‖ ≤
+      2 * ‖FHTMResonance.selected G k - FHTMResonance.reference G k‖ := by
+  unfold cesaroTerm
+  exact conjugation_bound _ _ _ (pow_unitary _ (G.selection.flow.unitary k T 0) j)
+    (pow_unitary_right _ (G.selection.flow.unitary_right k T 0) j)
+    (FHTN51Transition.monodromy_pow_commutes G k j)
+
+/-! Part 2: the stress bound. -/
+
+theorem conjugation_norm (U X : Mat) (hU : star U * U = 1) (hU' : U * star U = 1) :
+    ‖U * X * star U‖ = ‖X‖ := by
+  have hn : ‖U‖ = 1 := FHTDiracFlow.unitary_norm_one U hU
+  have hs : ‖star U‖ = 1 :=
+    FHTDiracFlow.unitary_norm_one (star U) (by rw [star_star]; exact hU')
+  have hX : star U * (U * X * star U) * U = X := by
+    rw [show star U * (U * X * star U) * U = (star U * U) * X * (star U * U) by noncomm_ring,
+      hU, one_mul, mul_one]
+  apply le_antisymm
+  · calc ‖U * X * star U‖ ≤ ‖U * X‖ * ‖star U‖ := norm_mul_le _ _
+      _ ≤ ‖U‖ * ‖X‖ * ‖star U‖ := by gcongr; exact norm_mul_le _ _
+      _ = ‖X‖ := by rw [hn, hs]; ring
+  · calc ‖X‖ = ‖star U * (U * X * star U) * U‖ := by rw [hX]
+      _ ≤ ‖star U * (U * X * star U)‖ * ‖U‖ := norm_mul_le _ _
+      _ ≤ ‖star U‖ * ‖U * X * star U‖ * ‖U‖ := by gcongr; exact norm_mul_le _ _
+      _ = ‖U * X * star U‖ := by rw [hn, hs]; ring
+
+set_option linter.unusedSimpArgs false in
+theorem generator_split (k m : ℝ) :
+    FHTDiracFlow.generator k m =
+      k • FHTDiracFlow.generator 1 0 + m • FHTDiracFlow.generator 0 1 := by
+  apply Matrix.ext
+  intro i j
+  fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
+    simp [FHTDiracFlow.generator, FHTProjector.mono]
+
+set_option linter.unusedSimpArgs false in
+theorem generator_unit_sq (k m : ℝ) (h : k ^ 2 + m ^ 2 = 1) :
+    FHTDiracFlow.generator k m * FHTDiracFlow.generator k m = -1 := by
+  apply Matrix.ext
+  intro i j
+  fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
+    simp [FHTDiracFlow.generator, FHTProjector.mono, Matrix.mul_apply, Fin.sum_univ_two,
+      Matrix.one_apply] <;> nlinarith [h]
+
+theorem generator_unit_unitary (k m : ℝ) (h : k ^ 2 + m ^ 2 = 1) :
+    star (FHTDiracFlow.generator k m) * FHTDiracFlow.generator k m = 1 := by
+  rw [FHTDiracFlow.generator_skew, neg_mul, generator_unit_sq k m h, neg_neg]
+
+theorem generator_norm_le (k m : ℝ) : ‖FHTDiracFlow.generator k m‖ ≤ |k| + |m| := by
+  have h1 : ‖FHTDiracFlow.generator 1 0‖ = 1 :=
+    FHTDiracFlow.unitary_norm_one _ (generator_unit_unitary 1 0 (by norm_num))
+  have h2 : ‖FHTDiracFlow.generator 0 1‖ = 1 :=
+    FHTDiracFlow.unitary_norm_one _ (generator_unit_unitary 0 1 (by norm_num))
+  rw [generator_split k m]
+  calc ‖k • FHTDiracFlow.generator 1 0 + m • FHTDiracFlow.generator 0 1‖
+      ≤ ‖k • FHTDiracFlow.generator 1 0‖ + ‖m • FHTDiracFlow.generator 0 1‖ :=
+        norm_add_le _ _
+    _ = |k| + |m| := by
+        rw [norm_smul, norm_smul, h1, h2, Real.norm_eq_abs, Real.norm_eq_abs, mul_one, mul_one]
+
+/-- Mode Hamiltonian `H_k = i A_k` of the actual Dirac flow. -/
+def hamiltonian (k m : ℝ) : Mat := Complex.I • FHTDiracFlow.generator k m
+
+/-- `‖H_k‖ ≤ k + |M|`. -/
+theorem hamiltonian_norm_le (k m : ℝ) : ‖hamiltonian k m‖ ≤ |k| + |m| := by
+  unfold hamiltonian
+  rw [norm_smul, Complex.norm_I, one_mul]
+  exact generator_norm_le k m
+
+/-- Symbol of a first-order stress bilinear: a zeroth-order part, one momentum
+    factor from a spatial derivative and one time derivative acting through `H_k`.
+    The fixed matrices `B0 B1 B2` carry the Dirac matrices. -/
+def stressSymbol (M : ℝ → ℝ) (B0 B1 B2 : Mat) (t k : ℝ) : Mat :=
+  B0 + k • B1 + B2 * hamiltonian k (M t)
+
+theorem stress_symbol_bound (M : ℝ → ℝ) (B0 B1 B2 : Mat) (m : ℝ) (hm : ∀ t, |M t| ≤ m)
+    (t k : ℝ) (hk : 0 ≤ k) :
+    ‖stressSymbol M B0 B1 B2 t k‖ ≤ (‖B0‖ + ‖B1‖ + ‖B2‖ * (1 + m)) * (1 + k) := by
+  have hm0 : 0 ≤ m := (abs_nonneg _).trans (hm 0)
+  have hH : ‖hamiltonian k (M t)‖ ≤ k + m := by
+    have h := hamiltonian_norm_le k (M t)
+    rw [abs_of_nonneg hk] at h
+    linarith [hm t]
+  have h0 := norm_nonneg B0
+  have h1 := norm_nonneg B1
+  have h2 := norm_nonneg B2
+  have e1 : ‖k • B1‖ = k * ‖B1‖ := by rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hk]
+  have e2 : ‖B2 * hamiltonian k (M t)‖ ≤ ‖B2‖ * (k + m) :=
+    (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left hH h2)
+  unfold stressSymbol
+  calc ‖B0 + k • B1 + B2 * hamiltonian k (M t)‖
+      ≤ ‖B0 + k • B1‖ + ‖B2 * hamiltonian k (M t)‖ := norm_add_le _ _
+    _ ≤ ‖B0‖ + ‖k • B1‖ + ‖B2 * hamiltonian k (M t)‖ := by gcongr; exact norm_add_le _ _
+    _ ≤ ‖B0‖ + k * ‖B1‖ + ‖B2‖ * (k + m) := by rw [e1]; linarith [e2]
+    _ ≤ (‖B0‖ + ‖B1‖ + ‖B2‖ * (1 + m)) * (1 + k) := by
+        nlinarith [mul_nonneg h0 hk, mul_nonneg (mul_nonneg h2 hm0) hk]
+
+/-- Abstract pairing estimate: a symbol of size `c w` against a covariance
+    difference whose norm equals that of `D`. No integrability of the pairing
+    itself is assumed. -/
+theorem stress_pairing_bound {X : Type*} [MeasurableSpace X] (μ : Measure X)
+    (L : Mat →L[ℝ] ℝ) (A Δ D : X → Mat) (w : X → ℝ) (c : ℝ)
+    (hA : ∀ x, ‖A x‖ ≤ c * w x) (hΔ : ∀ x, ‖Δ x‖ = ‖D x‖)
+    (hint : Integrable (fun x => w x * ‖D x‖) μ) :
+    |∫ x, L (A x * Δ x) ∂μ| ≤ ‖L‖ * c * ∫ x, w x * ‖D x‖ ∂μ := by
+  have hb : ∀ x, ‖L (A x * Δ x)‖ ≤ ‖L‖ * c * (w x * ‖D x‖) := by
+    intro x
+    calc ‖L (A x * Δ x)‖ ≤ ‖L‖ * ‖A x * Δ x‖ := L.le_opNorm _
+      _ ≤ ‖L‖ * (‖A x‖ * ‖Δ x‖) := by gcongr; exact norm_mul_le _ _
+      _ ≤ ‖L‖ * (c * w x * ‖D x‖) := by rw [hΔ x]; gcongr; exact hA x
+      _ = ‖L‖ * c * (w x * ‖D x‖) := by ring
+  calc |∫ x, L (A x * Δ x) ∂μ| = ‖∫ x, L (A x * Δ x) ∂μ‖ := (Real.norm_eq_abs _).symm
+    _ ≤ ∫ x, ‖L (A x * Δ x)‖ ∂μ := norm_integral_le_integral_norm _
+    _ ≤ ∫ x, ‖L‖ * c * (w x * ‖D x‖) ∂μ :=
+        integral_mono_of_nonneg (Filter.Eventually.of_forall fun x => norm_nonneg _)
+          (hint.const_mul _) (Filter.Eventually.of_forall hb)
+    _ = ‖L‖ * c * ∫ x, w x * ‖D x‖ ∂μ := integral_const_mul _ _
+
+/-- Difference between a second homogeneous covariance `C` and the periodic
+    Hadamard covariance, transported to time `t` by the physical flow. -/
+def evolvedDifference (C : ℝ → Mat) (t k : ℝ) : Mat :=
+  G.selection.flow.U k t 0 * (C k - FHTMResonance.selected G k) *
+    star (G.selection.flow.U k t 0)
+
+theorem evolved_difference_norm (C : ℝ → Mat) (t k : ℝ) :
+    ‖evolvedDifference G C t k‖ = ‖C k - FHTMResonance.selected G k‖ :=
+  conjugation_norm _ _ (G.selection.flow.unitary k t 0) (G.selection.flow.unitary_right k t 0)
+
+/-- `D_s(t)`, the weighted distance of the transported covariances. -/
+def weightedDistance (C : ℝ → Mat) (s : ℕ) (t : ℝ) : ℝ :=
+  ∫ x : V, (1 + ‖x‖) ^ s * ‖evolvedDifference G C t ‖x‖‖
+
+/-- Paper, Section 5: `D_s(t) = D_s(0)` exactly, by unitary conjugation. -/
+theorem weighted_distance_conserved (C : ℝ → Mat) (s : ℕ) (t : ℝ) :
+    weightedDistance G C s t =
+      ∫ x : V, (1 + ‖x‖) ^ s * ‖C ‖x‖ - FHTMResonance.selected G ‖x‖‖ := by
+  unfold weightedDistance
+  refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
+  simp only [evolved_difference_norm]
+
+/-- Difference of the expectations of a first-order stress component in the two
+    states, paired by a bounded real functional `L` (spin trace). -/
+def stressDifference (L : Mat →L[ℝ] ℝ) (B0 B1 B2 : Mat) (C : ℝ → Mat) (t : ℝ) : ℝ :=
+  ∫ x : V, L (stressSymbol M B0 B1 B2 t ‖x‖ * evolvedDifference G C t ‖x‖)
+
+/-- Stress bound of Section 5: uniformly for all real times, the stress
+    difference is bounded by a fixed constant times `D_1(0)`. -/
+theorem stress_bound (L : Mat →L[ℝ] ℝ) (B0 B1 B2 : Mat) (C : ℝ → Mat) (m : ℝ)
+    (hm : ∀ t, |M t| ≤ m)
+    (hD : Integrable
+      (fun x : V => (1 + ‖x‖) * ‖C ‖x‖ - FHTMResonance.selected G ‖x‖‖) volume)
+    (t : ℝ) :
+    |stressDifference G L B0 B1 B2 C t| ≤
+      ‖L‖ * (‖B0‖ + ‖B1‖ + ‖B2‖ * (1 + m)) *
+        ∫ x : V, (1 + ‖x‖) * ‖C ‖x‖ - FHTMResonance.selected G ‖x‖‖ := by
+  unfold stressDifference
+  exact stress_pairing_bound volume L (fun x : V => stressSymbol M B0 B1 B2 t ‖x‖)
+    (fun x : V => evolvedDifference G C t ‖x‖)
+    (fun x : V => C ‖x‖ - FHTMResonance.selected G ‖x‖) (fun x : V => 1 + ‖x‖)
+    (‖B0‖ + ‖B1‖ + ‖B2‖ * (1 + m))
+    (fun x => stress_symbol_bound M B0 B1 B2 m hm t ‖x‖ (norm_nonneg x))
+    (fun x => evolved_difference_norm G C t ‖x‖) hD
+
+/-- Bounded reference stress: for the Hadamard reference covariance the
+    weighted distance is finite by Theorem 1, with no extra hypothesis. -/
+theorem reference_stress_bound (hT : 0 < T) (L : Mat →L[ℝ] ℝ) (B0 B1 B2 : Mat) (m : ℝ)
+    (hm : ∀ t, |M t| ≤ m) (t : ℝ) :
+    |stressDifference G L B0 B1 B2 (FHTMResonance.reference G) t| ≤
+      ‖L‖ * (‖B0‖ + ‖B1‖ + ‖B2‖ * (1 + m)) *
+        ∫ x : V, FHTMContinuum.weightedError G 1 x := by
+  have he : (fun x : V => (1 + ‖x‖) *
+      ‖FHTMResonance.reference G ‖x‖ - FHTMResonance.selected G ‖x‖‖) =
+        FHTMContinuum.weightedError G 1 := by
+    funext x
+    unfold FHTMContinuum.weightedError
+    rw [pow_one, norm_sub_rev]
+  have hD : Integrable (fun x : V => (1 + ‖x‖) *
+      ‖FHTMResonance.reference G ‖x‖ - FHTMResonance.selected G ‖x‖‖) volume := by
+    rw [he]
+    exact FHTMContinuum.continuum_all_weights G hT 1
+  have h := stress_bound G L B0 B1 B2 (FHTMResonance.reference G) m hm hD t
+  rw [he] at h
+  exact h
+
+/-- Real part of the spin trace as the pairing functional. -/
+def traceFunctional : Mat →L[ℝ] ℝ :=
+  Complex.reCLM.comp (FHTDiracFlow.entryCLM 0 0 + FHTDiracFlow.entryCLM 1 1)
+
+theorem trace_reference_stress_bound (hT : 0 < T) (B0 B1 B2 : Mat) (m : ℝ)
+    (hm : ∀ t, |M t| ≤ m) (t : ℝ) :
+    |stressDifference G traceFunctional B0 B1 B2 (FHTMResonance.reference G) t| ≤
+      ‖traceFunctional‖ * (‖B0‖ + ‖B1‖ + ‖B2‖ * (1 + m)) *
+        ∫ x : V, FHTMContinuum.weightedError G 1 x :=
+  reference_stress_bound G hT traceFunctional B0 B1 B2 m hm t
+
+end FHTN52Stress
+
+#print axioms FHTN52Stress.sharp_leakage_bound
+#print axioms FHTN52Stress.sharp_leakage_sq
+#print axioms FHTN52Stress.sharp_leakage_le
+#print axioms FHTN52Stress.transition_probability_le
+#print axioms FHTN52Stress.distance_le_two
+#print axioms FHTN52Stress.sharp_uniform_transitions
+#print axioms FHTN52Stress.probability_uniform_transitions
+#print axioms FHTN52Stress.pow_unitary
+#print axioms FHTN52Stress.pow_unitary_right
+#print axioms FHTN52Stress.conjugation_bound
+#print axioms FHTN52Stress.cesaro_term_bound
+#print axioms FHTN52Stress.conjugation_norm
+#print axioms FHTN52Stress.generator_split
+#print axioms FHTN52Stress.generator_unit_sq
+#print axioms FHTN52Stress.generator_unit_unitary
+#print axioms FHTN52Stress.generator_norm_le
+#print axioms FHTN52Stress.hamiltonian_norm_le
+#print axioms FHTN52Stress.stress_symbol_bound
+#print axioms FHTN52Stress.stress_pairing_bound
+#print axioms FHTN52Stress.evolved_difference_norm
+#print axioms FHTN52Stress.weighted_distance_conserved
+#print axioms FHTN52Stress.stress_bound
+#print axioms FHTN52Stress.reference_stress_bound
+#print axioms FHTN52Stress.trace_reference_stress_bound
+
+/- N53. Cesàro limit of the conjugated reference polarization (V3.1, Section 5).
+   For each mode the monodromy U commutes with the selected rank-one projector P.
+   A 2×2 sandwich identity gives U P = λ P and U (1-P) = μ (1-P) with |λ| = |μ| = 1.
+   The averages (1/N) Σ_{j<N} U^j Q_H U^{-j} converge: to P Q_H P + (1-P) Q_H (1-P)
+   at nonscalar monodromy (λ ≠ μ), with the explicit rate O(1/N) from the geometric
+   sum, and to Q_H itself at scalar monodromy. The limit lies within 2δ of Q_H, so the
+   averaged covariance has the same weighted integrable majorant as Theorem 1. -/
+namespace FHTN53Cesaro
+open MeasureTheory Filter
+open scoped Matrix.Norms.L2Operator Topology
+open FHTLCompletion
+
+abbrev Mat := FHTMResonance.Mat
+abbrev V := FHTMContinuum.V
+
+/-- Trace and determinant of a 2×2 block, written in entries. -/
+def tr2 (A : Mat) : ℂ := A 0 0 + A 1 1
+
+def det2 (A : Mat) : ℂ := A 0 0 * A 1 1 - A 0 1 * A 1 0
+
+set_option linter.unusedSimpArgs false in
+/-- 2×2 sandwich identity `A X A = tr(AX) A - det(A) (tr(X) - X)`. -/
+theorem sandwich_identity (A X : Mat) :
+    A * X * A = tr2 (A * X) • A - det2 A • (tr2 X • 1 - X) := by
+  apply Matrix.ext
+  intro i j
+  fin_cases i <;> fin_cases j <;>
+    simp [tr2, det2, Matrix.mul_apply, Fin.sum_univ_two, Matrix.sub_apply, Matrix.smul_apply,
+      Matrix.one_apply] <;> ring
+
+theorem det_projection (P : Mat) (hi : P * P = P) (ht : P 0 0 + P 1 1 = 1) : det2 P = 0 := by
+  have h00 := congrFun (congrFun hi 0) 0
+  rw [Matrix.mul_apply, Fin.sum_univ_two] at h00
+  unfold det2
+  linear_combination (-1 : ℂ) * h00 + P 0 0 * ht
+
+/-- Rank one: `P X P = tr(P X) P`. -/
+theorem projection_sandwich (P X : Mat) (hi : P * P = P) (ht : P 0 0 + P 1 1 = 1) :
+    P * X * P = tr2 (P * X) • P := by
+  rw [sandwich_identity, det_projection P hi ht, zero_smul, sub_zero]
+
+theorem complement_idempotent (P : Mat) (hi : P * P = P) : (1 - P) * (1 - P) = 1 - P := by
+  rw [sub_mul, one_mul, mul_sub, mul_one, hi, sub_self, sub_zero]
+
+theorem complement_trace (P : Mat) (ht : P 0 0 + P 1 1 = 1) :
+    (1 - P) 0 0 + (1 - P) 1 1 = 1 := by
+  rw [Matrix.sub_apply, Matrix.sub_apply, Matrix.one_apply_eq, Matrix.one_apply_eq]
+  linear_combination -ht
+
+theorem complement_commutes (P W : Mat) (hc : W * P = P * W) : W * (1 - P) = (1 - P) * W := by
+  rw [mul_sub, sub_mul, mul_one, one_mul, hc]
+
+/-- An operator commuting with a rank-one projector acts on its range by a scalar. -/
+theorem eigen_left (P W : Mat) (hi : P * P = P) (ht : P 0 0 + P 1 1 = 1)
+    (hc : W * P = P * W) : W * P = tr2 (P * W) • P := by
+  rw [← projection_sandwich P W hi ht, ← hc, mul_assoc, hi]
+
+theorem eigen_split (P W : Mat) (hi : P * P = P) (ht : P 0 0 + P 1 1 = 1)
+    (hc : W * P = P * W) :
+    W = tr2 (P * W) • P + tr2 ((1 - P) * W) • (1 - P) := by
+  rw [← eigen_left P W hi ht hc, ← eigen_left (1 - P) W (complement_idempotent P hi)
+    (complement_trace P ht) (complement_commutes P W hc)]
+  noncomm_ring
+
+theorem scalar_of_smul_eq (P : Mat) (ht : P 0 0 + P 1 1 = 1) (s : ℂ) (h : s • P = P) :
+    s = 1 := by
+  have h0 := congrFun (congrFun h 0) 0
+  have h1 := congrFun (congrFun h 1) 1
+  rw [Matrix.smul_apply, smul_eq_mul] at h0 h1
+  linear_combination h0 + h1 + (1 - s) * ht
+
+theorem eigen_unimodular (P W : Mat) (c : ℂ) (hPs : star P = P) (hi : P * P = P)
+    (ht : P 0 0 + P 1 1 = 1) (hW : star W * W = 1) (he : W * P = c • P) :
+    star c * c = 1 := by
+  apply scalar_of_smul_eq P ht
+  have h1 : star (W * P) * (W * P) = P := by
+    rw [star_mul, hPs, show P * star W * (W * P) = P * (star W * W) * P by noncomm_ring, hW,
+      mul_one, hi]
+  have h2 : star (W * P) * (W * P) = (star c * c) • P := by
+    rw [he, star_smul, hPs, smul_mul_assoc, mul_smul_comm, smul_smul, hi]
+  rw [← h2, h1]
+
+theorem eigen_unimodular_pair (P W : Mat) (hPs : star P = P) (hi : P * P = P)
+    (ht : P 0 0 + P 1 1 = 1) (hW : star W * W = 1) (hc : W * P = P * W) :
+    star (tr2 (P * W)) * tr2 (P * W) = 1 ∧
+      star (tr2 ((1 - P) * W)) * tr2 ((1 - P) * W) = 1 := by
+  have hRs : star (1 - P) = 1 - P := by rw [star_sub, star_one, hPs]
+  exact ⟨eigen_unimodular P W _ hPs hi ht hW (eigen_left P W hi ht hc),
+    eigen_unimodular (1 - P) W _ hRs (complement_idempotent P hi) (complement_trace P ht) hW
+      (eigen_left (1 - P) W (complement_idempotent P hi) (complement_trace P ht)
+        (complement_commutes P W hc))⟩
+
+set_option linter.unusedSimpArgs false in
+theorem product_split (P R : Mat) (a b c d : ℂ) :
+    (a • P + b • R) * (c • P + d • R) =
+      (a * c) • (P * P) + (a * d) • (P * R) + (b * c) • (R * P) + (b * d) • (R * R) := by
+  ext i j
+  simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.add_apply, Matrix.smul_apply,
+    smul_eq_mul]
+  ring
+
+theorem split_pow (P R : Mat) (a b : ℂ) (hP : P * P = P) (hR : R * R = R) (hPR : P * R = 0)
+    (hRP : R * P = 0) (hsum : P + R = 1) (j : ℕ) :
+    (a • P + b • R) ^ j = a ^ j • P + b ^ j • R := by
+  induction j with
+  | zero => rw [pow_zero, pow_zero, pow_zero, one_smul, one_smul, hsum]
+  | succ n ih =>
+    rw [pow_succ (a • P + b • R) n, ih, product_split, hP, hR, hPR, hRP, smul_zero, smul_zero,
+      add_zero, add_zero, pow_succ a n, pow_succ b n]
+
+set_option linter.unusedSimpArgs false in
+theorem expand_conjugation (P R Q : Mat) (a b c d : ℂ) :
+    (a • P + b • R) * Q * (c • P + d • R) =
+      (a * c) • (P * Q * P) + (a * d) • (P * Q * R) + (b * c) • (R * Q * P) +
+        (b * d) • (R * Q * R) := by
+  ext i j
+  simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.add_apply, Matrix.smul_apply,
+    smul_eq_mul]
+  ring
+
+theorem conjugation_term (P R Q : Mat) (c d : ℂ) (hc : star c * c = 1) (hd : star d * d = 1)
+    (j : ℕ) :
+    (c ^ j • P + d ^ j • R) * Q * ((star c) ^ j • P + (star d) ^ j • R) =
+      P * Q * P + R * Q * R + (c * star d) ^ j • (P * Q * R) +
+        (d * star c) ^ j • (R * Q * P) := by
+  rw [expand_conjugation, ← mul_pow, ← mul_pow, ← mul_pow, ← mul_pow, mul_comm c (star c), hc,
+    mul_comm d (star d), hd, one_pow, one_smul, one_smul]
+  abel
+
+theorem split_term (P Q W : Mat) (c d : ℂ) (hPs : star P = P) (hi : P * P = P)
+    (hW : W = c • P + d • (1 - P)) (hc : star c * c = 1) (hd : star d * d = 1) (j : ℕ) :
+    W ^ j * Q * star (W ^ j) = P * Q * P + (1 - P) * Q * (1 - P) +
+      (c * star d) ^ j • (P * Q * (1 - P)) + (d * star c) ^ j • ((1 - P) * Q * P) := by
+  have hRs : star (1 - P) = 1 - P := by rw [star_sub, star_one, hPs]
+  have hPR : P * (1 - P) = 0 := by rw [mul_sub, mul_one, hi, sub_self]
+  have hRP : (1 - P) * P = 0 := by rw [sub_mul, one_mul, hi, sub_self]
+  have hsum : P + (1 - P) = 1 := by abel
+  rw [hW, split_pow P (1 - P) c d hi (complement_idempotent P hi) hPR hRP hsum j, star_add,
+    star_smul, star_smul, hPs, hRs, star_pow, star_pow]
+  exact conjugation_term P (1 - P) Q c d hc hd j
+
+theorem unit_norm (c : ℂ) (hc : star c * c = 1) : ‖c‖ = 1 := by
+  have h := congrArg norm hc
+  rw [norm_mul, norm_star, norm_one] at h
+  nlinarith [norm_nonneg c]
+
+theorem ratio_ne_one (c d : ℂ) (hd : star d * d = 1) (hne : c ≠ d) : c * star d ≠ 1 := by
+  intro h
+  apply hne
+  calc c = c * (star d * d) := by rw [hd, mul_one]
+    _ = (c * star d) * d := by ring
+    _ = d := by rw [h, one_mul]
+
+/-- Geometric averages of a unimodular `z ≠ 1` decay like `1/N`. -/
+theorem geometric_average_le (z : ℂ) (hz : ‖z‖ = 1) (h1 : z ≠ 1) (N : ℕ) (hN : 0 < N) :
+    ‖(N : ℂ)⁻¹ * ∑ j ∈ Finset.range N, z ^ j‖ ≤ 2 / (N * ‖z - 1‖) := by
+  have hpos : 0 < ‖z - 1‖ := norm_pos_iff.mpr (sub_ne_zero.mpr h1)
+  have hNr : (0 : ℝ) < N := Nat.cast_pos.mpr hN
+  have hg : ‖∑ j ∈ Finset.range N, z ^ j‖ ≤ 2 / ‖z - 1‖ := by
+    rw [geom_sum_eq h1, norm_div]
+    have hn : ‖z ^ N - 1‖ ≤ 2 := by
+      calc ‖z ^ N - 1‖ ≤ ‖z ^ N‖ + ‖(1 : ℂ)‖ := norm_sub_le _ _
+        _ = 2 := by rw [norm_pow, hz, one_pow, norm_one]; norm_num
+    gcongr
+  rw [norm_mul, norm_inv, Complex.norm_natCast]
+  calc (N : ℝ)⁻¹ * ‖∑ j ∈ Finset.range N, z ^ j‖ ≤ (N : ℝ)⁻¹ * (2 / ‖z - 1‖) :=
+        mul_le_mul_of_nonneg_left hg (inv_nonneg.mpr hNr.le)
+    _ = 2 / (N * ‖z - 1‖) := by ring
+
+/-- Cesàro average of the conjugations `W^j Q W^{-j}`, `j < N`. -/
+def cesaroAverage (W Q : Mat) (N : ℕ) : Mat :=
+  (N : ℂ)⁻¹ • ∑ j ∈ Finset.range N, W ^ j * Q * star (W ^ j)
+
+theorem average_identity (W Q L B C : Mat) (z w : ℂ)
+    (h : ∀ j : ℕ, W ^ j * Q * star (W ^ j) = L + z ^ j • B + w ^ j • C) (N : ℕ) (hN : 0 < N) :
+    cesaroAverage W Q N - L =
+      ((N : ℂ)⁻¹ * ∑ j ∈ Finset.range N, z ^ j) • B +
+        ((N : ℂ)⁻¹ * ∑ j ∈ Finset.range N, w ^ j) • C := by
+  have hN' : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
+  have hs : ∑ j ∈ Finset.range N, W ^ j * Q * star (W ^ j) =
+      (N : ℂ) • L + (∑ j ∈ Finset.range N, z ^ j) • B + (∑ j ∈ Finset.range N, w ^ j) • C := by
+    rw [Finset.sum_congr rfl (fun j _ => h j), Finset.sum_add_distrib, Finset.sum_add_distrib,
+      Finset.sum_const, Finset.card_range, Finset.sum_smul, Finset.sum_smul,
+      Nat.cast_smul_eq_nsmul]
+  unfold cesaroAverage
+  rw [hs, smul_add, smul_add, smul_smul, smul_smul, smul_smul, inv_mul_cancel₀ hN', one_smul]
+  abel
+
+/-- Quantitative Cesàro estimate with rate `1/N`. -/
+theorem average_bound (W Q L B C : Mat) (z w : ℂ)
+    (h : ∀ j : ℕ, W ^ j * Q * star (W ^ j) = L + z ^ j • B + w ^ j • C)
+    (hz : ‖z‖ = 1) (hw : ‖w‖ = 1) (hz1 : z ≠ 1) (hw1 : w ≠ 1) (N : ℕ) (hN : 0 < N) :
+    ‖cesaroAverage W Q N - L‖ ≤ (2 * ‖B‖ / ‖z - 1‖ + 2 * ‖C‖ / ‖w - 1‖) / N := by
+  rw [average_identity W Q L B C z w h N hN]
+  have h1 := geometric_average_le z hz hz1 N hN
+  have h2 := geometric_average_le w hw hw1 N hN
+  calc ‖((N : ℂ)⁻¹ * ∑ j ∈ Finset.range N, z ^ j) • B +
+        ((N : ℂ)⁻¹ * ∑ j ∈ Finset.range N, w ^ j) • C‖
+      ≤ ‖((N : ℂ)⁻¹ * ∑ j ∈ Finset.range N, z ^ j) • B‖ +
+          ‖((N : ℂ)⁻¹ * ∑ j ∈ Finset.range N, w ^ j) • C‖ := norm_add_le _ _
+    _ ≤ 2 / (N * ‖z - 1‖) * ‖B‖ + 2 / (N * ‖w - 1‖) * ‖C‖ :=
+        add_le_add ((norm_smul_le _ _).trans (mul_le_mul_of_nonneg_right h1 (norm_nonneg _)))
+          ((norm_smul_le _ _).trans (mul_le_mul_of_nonneg_right h2 (norm_nonneg _)))
+    _ = (2 * ‖B‖ / ‖z - 1‖ + 2 * ‖C‖ / ‖w - 1‖) / N := by ring
+
+theorem average_tendsto (W Q L B C : Mat) (z w : ℂ)
+    (h : ∀ j : ℕ, W ^ j * Q * star (W ^ j) = L + z ^ j • B + w ^ j • C)
+    (hz : ‖z‖ = 1) (hw : ‖w‖ = 1) (hz1 : z ≠ 1) (hw1 : w ≠ 1) :
+    Tendsto (fun N : ℕ => cesaroAverage W Q N) atTop (𝓝 L) := by
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero' (Eventually.of_forall fun N => norm_nonneg _) ?_
+    (tendsto_const_div_atTop_nhds_zero_nat (2 * ‖B‖ / ‖z - 1‖ + 2 * ‖C‖ / ‖w - 1‖))
+  filter_upwards [eventually_ge_atTop 1] with N hN
+  exact average_bound W Q L B C z w h hz hw hz1 hw1 N (by omega)
+
+open Classical in
+/-- Cesàro limit for an operator split along `P` and `1 - P` by unimodular scalars:
+    the sandwiched polarization at distinct scalars, `Q` itself at equal scalars. -/
+theorem cesaro_tendsto_split (P Q W : Mat) (c d : ℂ) (hPs : star P = P) (hi : P * P = P)
+    (hW : W = c • P + d • (1 - P)) (hc : star c * c = 1) (hd : star d * d = 1) :
+    Tendsto (fun N : ℕ => cesaroAverage W Q N) atTop
+      (𝓝 (if c = d then Q else P * Q * P + (1 - P) * Q * (1 - P))) := by
+  have hterm := fun j => split_term P Q W c d hPs hi hW hc hd j
+  split_ifs with heq
+  · have hone : c * star c = 1 := by rw [mul_comm]; exact hc
+    have hQ : P * Q * P + (1 - P) * Q * (1 - P) + P * Q * (1 - P) + (1 - P) * Q * P = Q := by
+      noncomm_ring
+    have hj : ∀ j : ℕ, W ^ j * Q * star (W ^ j) = Q := by
+      intro j
+      rw [hterm j, ← heq, hone, one_pow, one_smul, one_smul, hQ]
+    have hconst : ∀ N : ℕ, N ≥ 1 → cesaroAverage W Q N = Q := by
+      intro N hN
+      have hN' : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+      unfold cesaroAverage
+      rw [Finset.sum_congr rfl (fun j _ => hj j), Finset.sum_const, Finset.card_range,
+        ← Nat.cast_smul_eq_nsmul ℂ, smul_smul, inv_mul_cancel₀ hN', one_smul]
+    exact tendsto_atTop_of_eventually_const hconst
+  · exact average_tendsto W Q _ _ _ _ _ hterm
+      (by rw [norm_mul, norm_star, unit_norm c hc, unit_norm d hd, one_mul])
+      (by rw [norm_mul, norm_star, unit_norm c hc, unit_norm d hd, one_mul])
+      (ratio_ne_one c d hd heq) (ratio_ne_one d c hc (Ne.symm heq))
+
+/-- The sandwiched polarization stays within `2‖P - Q‖` of `Q`. -/
+theorem limit_distance (P Q : Mat) (hPs : star P = P) (hi : P * P = P) :
+    ‖P * Q * P + (1 - P) * Q * (1 - P) - Q‖ ≤ 2 * ‖P - Q‖ := by
+  have e : P * P * P - P * P = 0 := by rw [hi, hi, sub_self]
+  have hid : P * Q * P + (1 - P) * Q * (1 - P) - Q =
+      -(P * (Q - P) * (1 - P) + (1 - P) * (Q - P) * P) + (P * P * P - P * P) +
+        (P * P * P - P * P) := by
+    noncomm_ring
+  rw [hid, e, add_zero, add_zero, norm_neg]
+  have hp := FHTN51Transition.projection_norm_le_one P hPs hi
+  have hr := FHTN51Transition.complement_norm_le_one P hPs hi
+  have hs : ‖Q - P‖ = ‖P - Q‖ := norm_sub_rev _ _
+  have e1 : ‖P * (Q - P) * (1 - P)‖ ≤ ‖P‖ * ‖Q - P‖ * ‖1 - P‖ :=
+    (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right (norm_mul_le _ _) (norm_nonneg _))
+  have e2 : ‖(1 - P) * (Q - P) * P‖ ≤ ‖1 - P‖ * ‖Q - P‖ * ‖P‖ :=
+    (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right (norm_mul_le _ _) (norm_nonneg _))
+  calc ‖P * (Q - P) * (1 - P) + (1 - P) * (Q - P) * P‖
+      ≤ ‖P * (Q - P) * (1 - P)‖ + ‖(1 - P) * (Q - P) * P‖ := norm_add_le _ _
+    _ ≤ ‖P‖ * ‖Q - P‖ * ‖1 - P‖ + ‖1 - P‖ * ‖Q - P‖ * ‖P‖ := add_le_add e1 e2
+    _ ≤ 1 * ‖Q - P‖ * 1 + 1 * ‖Q - P‖ * 1 := by gcongr
+    _ = 2 * ‖P - Q‖ := by rw [hs]; ring
+
+variable {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ)
+
+/-- One-period monodromy of the physical flow at radial momentum `k`. -/
+def monodromy (k : ℝ) : Mat := G.selection.flow.U k T 0
+
+/-- Eigenvalues of the monodromy on the selected line and on its complement. -/
+def eigenSelected (k : ℝ) : ℂ := tr2 (FHTMResonance.selected G k * monodromy G k)
+
+def eigenComplement (k : ℝ) : ℂ := tr2 ((1 - FHTMResonance.selected G k) * monodromy G k)
+
+open Classical in
+/-- Modewise Cesàro limit of the conjugated reference polarization. -/
+def cesaroLimit (k : ℝ) : Mat :=
+  if eigenSelected G k = eigenComplement G k then FHTMResonance.reference G k
+  else FHTMResonance.selected G k * FHTMResonance.reference G k * FHTMResonance.selected G k +
+    (1 - FHTMResonance.selected G k) * FHTMResonance.reference G k *
+      (1 - FHTMResonance.selected G k)
+
+theorem selected_trace (k : ℝ) :
+    FHTMResonance.selected G k 0 0 + FHTMResonance.selected G k 1 1 = 1 :=
+  G.selection.trace_one k
+
+theorem monodromy_commutes (k : ℝ) :
+    monodromy G k * FHTMResonance.selected G k = FHTMResonance.selected G k * monodromy G k :=
+  G.selection.commutes k
+
+theorem monodromy_unitary (k : ℝ) : star (monodromy G k) * monodromy G k = 1 :=
+  G.selection.flow.unitary k T 0
+
+theorem monodromy_split (k : ℝ) :
+    monodromy G k = eigenSelected G k • FHTMResonance.selected G k +
+      eigenComplement G k • (1 - FHTMResonance.selected G k) :=
+  eigen_split _ _ (FHTN51Transition.selected_idempotent G k) (selected_trace G k)
+    (monodromy_commutes G k)
+
+theorem eigenvalues_unimodular (k : ℝ) :
+    star (eigenSelected G k) * eigenSelected G k = 1 ∧
+      star (eigenComplement G k) * eigenComplement G k = 1 :=
+  eigen_unimodular_pair _ _ (FHTN51Transition.selected_star G k)
+    (FHTN51Transition.selected_idempotent G k) (selected_trace G k) (monodromy_unitary G k)
+    (monodromy_commutes G k)
+
+/-- Paper, Section 5: the Cesàro averages of the conjugated reference
+    polarization converge for every mode. -/
+theorem cesaro_limit_exists (k : ℝ) :
+    Tendsto (fun N : ℕ => cesaroAverage (monodromy G k) (FHTMResonance.reference G k) N)
+      atTop (𝓝 (cesaroLimit G k)) :=
+  cesaro_tendsto_split _ _ _ (eigenSelected G k) (eigenComplement G k)
+    (FHTN51Transition.selected_star G k) (FHTN51Transition.selected_idempotent G k)
+    (monodromy_split G k) (eigenvalues_unimodular G k).1 (eigenvalues_unimodular G k).2
+
+theorem cesaro_limit_distance (k : ℝ) :
+    ‖cesaroLimit G k - FHTMResonance.reference G k‖ ≤
+      2 * ‖FHTMResonance.selected G k - FHTMResonance.reference G k‖ := by
+  unfold cesaroLimit
+  split_ifs
+  · rw [sub_self, norm_zero]
+    positivity
+  · exact limit_distance _ _ (FHTN51Transition.selected_star G k)
+      (FHTN51Transition.selected_idempotent G k)
+
+/-- Paper, Section 5: the averaged covariance has the same weighted regularity,
+    with one integrable majorant for every polynomial weight. -/
+theorem cesaro_weighted (hT : 0 < T) (s : ℕ) :
+    Integrable (fun x : V => 2 * FHTMContinuum.weightedError G s x) volume ∧
+      ∀ x : V, (1 + ‖x‖) ^ s * ‖cesaroLimit G ‖x‖ - FHTMResonance.reference G ‖x‖‖ ≤
+        2 * FHTMContinuum.weightedError G s x := by
+  refine ⟨(FHTMContinuum.continuum_all_weights G hT s).const_mul 2, ?_⟩
+  intro x
+  calc (1 + ‖x‖) ^ s * ‖cesaroLimit G ‖x‖ - FHTMResonance.reference G ‖x‖‖
+      ≤ (1 + ‖x‖) ^ s *
+          (2 * ‖FHTMResonance.selected G ‖x‖ - FHTMResonance.reference G ‖x‖‖) :=
+        mul_le_mul_of_nonneg_left (cesaro_limit_distance G ‖x‖) (by positivity)
+    _ = 2 * FHTMContinuum.weightedError G s x := by
+        unfold FHTMContinuum.weightedError
+        ring
+
+end FHTN53Cesaro
+
+#print axioms FHTN53Cesaro.sandwich_identity
+#print axioms FHTN53Cesaro.det_projection
+#print axioms FHTN53Cesaro.projection_sandwich
+#print axioms FHTN53Cesaro.complement_idempotent
+#print axioms FHTN53Cesaro.complement_trace
+#print axioms FHTN53Cesaro.complement_commutes
+#print axioms FHTN53Cesaro.eigen_left
+#print axioms FHTN53Cesaro.eigen_split
+#print axioms FHTN53Cesaro.scalar_of_smul_eq
+#print axioms FHTN53Cesaro.eigen_unimodular
+#print axioms FHTN53Cesaro.eigen_unimodular_pair
+#print axioms FHTN53Cesaro.product_split
+#print axioms FHTN53Cesaro.split_pow
+#print axioms FHTN53Cesaro.expand_conjugation
+#print axioms FHTN53Cesaro.conjugation_term
+#print axioms FHTN53Cesaro.split_term
+#print axioms FHTN53Cesaro.unit_norm
+#print axioms FHTN53Cesaro.ratio_ne_one
+#print axioms FHTN53Cesaro.geometric_average_le
+#print axioms FHTN53Cesaro.average_identity
+#print axioms FHTN53Cesaro.average_bound
+#print axioms FHTN53Cesaro.average_tendsto
+#print axioms FHTN53Cesaro.cesaro_tendsto_split
+#print axioms FHTN53Cesaro.limit_distance
+#print axioms FHTN53Cesaro.selected_trace
+#print axioms FHTN53Cesaro.monodromy_commutes
+#print axioms FHTN53Cesaro.monodromy_unitary
+#print axioms FHTN53Cesaro.monodromy_split
+#print axioms FHTN53Cesaro.eigenvalues_unimodular
+#print axioms FHTN53Cesaro.cesaro_limit_exists
+#print axioms FHTN53Cesaro.cesaro_limit_distance
+#print axioms FHTN53Cesaro.cesaro_weighted
+
+/- N54. Uniform bound for the actual 4×4 Dirac stress of the relative state.
+   The stress components `continuumStress` of N24A are first-order split jets of the
+   physical 4×4 two-point difference on the diagonal, contracted with Dirac matrices.
+   The physical difference is a finite sum of Fourier kernels evaluated on the linear
+   coordinate map `pullback`. Differentiation under the integral (N-Spacetime) and the
+   integrable majorants of Theorem 1 give one uniform bound for the derivative of each
+   kernel. By the chain rule every first-order jet on the diagonal, hence every stress
+   component and the energy density, is bounded uniformly in space and time, as
+   Section 5 states for the usual first-order Dirac stress bilinear. -/
+namespace FHTN54StressBound
+open MeasureTheory
+open FHTLCompletion
+
+/-- A uniform derivative bound gives a uniform directional derivative bound. -/
+theorem directional_bound {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (f : E → ℂ) (f' : E → E →L[ℝ] ℂ) (hf : ∀ p, HasFDerivAt f (f' p) p) (C : ℝ)
+    (hC : ∀ p, ‖f' p‖ ≤ C) (d p : E) : ‖FHTN17A.D d f p‖ ≤ C * ‖d‖ := by
+  unfold FHTN17A.D
+  rw [(hf p).fderiv]
+  exact ((f' p).le_opNorm d).trans (mul_le_mul_of_nonneg_right (hC p) (norm_nonneg d))
+
+/-- The linear coordinate map from pairs of events to time-time-difference space. -/
+def pullbackCLM :
+    (FHTNSpacetime.Event × FHTNSpacetime.Event) →L[ℝ] FHTNSpacetime.X :=
+  LinearMap.toContinuousLinearMap
+    { toFun := FHTNSpacetime.pullback
+      map_add' := by
+        intro p q
+        funext a
+        refine Fin.cases ?_ ?_ a
+        · rfl
+        · intro b
+          refine Fin.cases ?_ ?_ b
+          · rfl
+          · intro j
+            show (p + q).1.2 j - (p + q).2.2 j = (p.1.2 j - p.2.2 j) + (q.1.2 j - q.2.2 j)
+            simp only [Prod.fst_add, Prod.snd_add, Pi.add_apply]
+            ring
+      map_smul' := by
+        intro c p
+        funext a
+        refine Fin.cases ?_ ?_ a
+        · rfl
+        · intro b
+          refine Fin.cases ?_ ?_ b
+          · rfl
+          · intro j
+            show (c • p).1.2 j - (c • p).2.2 j = c * (p.1.2 j - p.2.2 j)
+            simp only [Prod.smul_fst, Prod.smul_snd, Pi.smul_apply, smul_eq_mul]
+            ring }
+
+theorem pullback_clm_apply (p : FHTNSpacetime.Event × FHTNSpacetime.Event) :
+    pullbackCLM p = FHTNSpacetime.pullback p := rfl
+
+variable {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ)
+  (hM : FHTLSeries.Smooth M) (hT : 0 < T) (hp : Function.Periodic M T)
+
+include hM hT hp in
+/-- Uniform bound for the derivative of each Fourier kernel of the difference. -/
+theorem kernel_fderiv_bound (w : FHTNSpacetime.Weight) (u v : Fin 2) :
+    ∃ K : ℝ, ∀ y : FHTNSpacetime.X,
+      ‖∑ a : Fin 5, FHTNSpacetime.lift a
+        (∫ k, FHTNSpacetime.nextIntegrand G 0 0 w u v a y k)‖ ≤ K := by
+  have hI : ∀ (a : Fin 5) (y : FHTNSpacetime.X),
+      Integrable (FHTNSpacetime.nextIntegrand G 0 0 w u v a y) volume :=
+    fun a y => FHTNSpacetime.integrand_integrable G hM hT hp _ _ _ u v y
+  have hb : ∀ a : Fin 5, ∃ b : FHTMContinuum.V → ℝ, Integrable b volume ∧
+      ∀ y k, ‖FHTNSpacetime.nextIntegrand G 0 0 w u v a y k‖ ≤ b k :=
+    fun a => FHTNSpacetime.integrand_majorant G hM hT hp _ _ _ u v
+  choose b hbI hbB using hb
+  refine ⟨∑ a : Fin 5, ‖FHTNSpacetime.lift a‖ * ∫ k, b a k, ?_⟩
+  intro y
+  calc ‖∑ a : Fin 5, FHTNSpacetime.lift a
+        (∫ k, FHTNSpacetime.nextIntegrand G 0 0 w u v a y k)‖
+      ≤ ∑ a : Fin 5, ‖FHTNSpacetime.lift a
+          (∫ k, FHTNSpacetime.nextIntegrand G 0 0 w u v a y k)‖ := norm_sum_le _ _
+    _ ≤ ∑ a : Fin 5, ‖FHTNSpacetime.lift a‖ * ∫ k, b a k :=
+        Finset.sum_le_sum fun a _ =>
+          ((FHTNSpacetime.lift a).le_opNorm _).trans (mul_le_mul_of_nonneg_left
+            ((norm_integral_le_integral_norm _).trans
+              (integral_mono (hI a y).norm (hbI a) (hbB a y))) (norm_nonneg _))
+
+include hM hT hp in
+/-- Derivative of each two-point Fourier kernel, by differentiation under the
+    integral and the chain rule through the linear map `pullback`. -/
+theorem two_point_hasFDerivAt (w : FHTNSpacetime.Weight) (u v : Fin 2)
+    (p : FHTNSpacetime.Event × FHTNSpacetime.Event) :
+    HasFDerivAt (FHTNSpacetime.twoPointDifference G w u v)
+      (((2 * Real.pi : ℝ)⁻¹ ^ 3 : ℝ) •
+        (∑ a : Fin 5, FHTNSpacetime.lift a
+          (∫ k, FHTNSpacetime.nextIntegrand G 0 0 w u v a (pullbackCLM p) k)).comp pullbackCLM) p :=
+  ((FHTNSpacetime.differentiate_under_integral G hM hT hp 0 0 w u v (pullbackCLM p)).comp p
+    pullbackCLM.hasFDerivAt).const_smul ((2 * Real.pi : ℝ)⁻¹ ^ 3 : ℝ)
+
+include hM hT hp in
+/-- Every directional derivative of a two-point kernel is bounded uniformly on
+    all pairs of events. -/
+theorem two_point_directional (w : FHTNSpacetime.Weight) (u v : Fin 2) :
+    ∃ C : ℝ, ∀ d p : FHTNSpacetime.Event × FHTNSpacetime.Event,
+      ‖fderiv ℝ (FHTNSpacetime.twoPointDifference G w u v) p d‖ ≤ C * ‖d‖ := by
+  obtain ⟨K, hK⟩ := kernel_fderiv_bound G hM hT hp w u v
+  have hK0 : 0 ≤ K := (norm_nonneg _).trans (hK 0)
+  refine ⟨|((2 * Real.pi : ℝ)⁻¹ ^ 3 : ℝ)| * (K * ‖pullbackCLM‖), ?_⟩
+  intro d p
+  rw [(two_point_hasFDerivAt G hM hT hp w u v p).fderiv, _root_.smul_apply,
+    ContinuousLinearMap.comp_apply, norm_smul, Real.norm_eq_abs]
+  have h1 : ‖(∑ a : Fin 5, FHTNSpacetime.lift a
+      (∫ k, FHTNSpacetime.nextIntegrand G 0 0 w u v a (pullbackCLM p) k)) (pullbackCLM d)‖ ≤
+      K * (‖pullbackCLM‖ * ‖d‖) :=
+    (ContinuousLinearMap.le_opNorm _ _).trans
+      (mul_le_mul (hK _) (ContinuousLinearMap.le_opNorm _ _) (norm_nonneg _) hK0)
+  calc |((2 * Real.pi : ℝ)⁻¹ ^ 3 : ℝ)| * ‖(∑ a : Fin 5, FHTNSpacetime.lift a
+        (∫ k, FHTNSpacetime.nextIntegrand G 0 0 w u v a (pullbackCLM p) k)) (pullbackCLM d)‖
+      ≤ |((2 * Real.pi : ℝ)⁻¹ ^ 3 : ℝ)| * (K * (‖pullbackCLM‖ * ‖d‖)) :=
+        mul_le_mul_of_nonneg_left h1 (abs_nonneg _)
+    _ = |((2 * Real.pi : ℝ)⁻¹ ^ 3 : ℝ)| * (K * ‖pullbackCLM‖) * ‖d‖ := by ring
+
+include hM hT hp in
+/-- Every first-order jet of the physical 4×4 difference on the diagonal is
+    bounded uniformly in space and time. -/
+theorem physical_jet_bound (i j : FHTNKernel.S) :
+    ∃ C : ℝ, ∀ (d : FHTN7.PSpace) (x : FHTNSpacetime.Event),
+      ‖FHTN21D.continuumJet G i j [d] x‖ ≤ C * ‖d‖ := by
+  choose C hC using fun uv : Fin 2 × Fin 2 =>
+    two_point_directional G hM hT hp (FHTNKernel.physicalWeight i j uv.1 uv.2) uv.1 uv.2
+  have he : FHTNKernel.physicalDifference G i j = fun p => ∑ u : Fin 2, ∑ v : Fin 2,
+      FHTNSpacetime.twoPointDifference G (FHTNKernel.physicalWeight i j u v) u v p :=
+    funext (FHTNKernel.physicalDifference_sum G hM hT hp i j)
+  have hsum : ∀ p, HasFDerivAt (FHTNKernel.physicalDifference G i j)
+      (∑ u : Fin 2, ∑ v : Fin 2, fderiv ℝ
+        (FHTNSpacetime.twoPointDifference G (FHTNKernel.physicalWeight i j u v) u v) p) p := by
+    intro p
+    rw [he]
+    exact HasFDerivAt.fun_sum (fun u _ => HasFDerivAt.fun_sum (fun v _ =>
+      (two_point_hasFDerivAt G hM hT hp _ u v p).differentiableAt.hasFDerivAt))
+  refine ⟨∑ u : Fin 2, ∑ v : Fin 2, C (u, v), ?_⟩
+  intro d x
+  show ‖FHTN17A.D d (FHTNKernel.physicalDifference G i j) (FHTN21D.diagonal x)‖ ≤ _
+  unfold FHTN17A.D
+  rw [(hsum (FHTN21D.diagonal x)).fderiv]
+  simp only [_root_.sum_apply]
+  refine ((norm_sum_le _ _).trans (Finset.sum_le_sum fun u _ =>
+    (norm_sum_le _ _).trans (Finset.sum_le_sum fun v _ =>
+      hC (u, v) d (FHTN21D.diagonal x)))).trans_eq ?_
+  simp only [Finset.sum_mul]
+
+include hM hT hp in
+/-- Dirac-matrix contraction of a first-order jet: the spin trace jet. -/
+theorem trace_jet_bound (A : FHTN7.Matrix4) (d : FHTN7.PSpace) :
+    ∃ C : ℝ, ∀ x : FHTNSpacetime.Event, ‖FHTN24A.continuumTraceJet G A [d] x‖ ≤ C := by
+  choose C hC using fun ij : FHTNKernel.S × FHTNKernel.S =>
+    physical_jet_bound G hM hT hp ij.1 ij.2
+  refine ⟨∑ ij : FHTNKernel.S × FHTNKernel.S, ‖A ij.2 ij.1‖ * (C ij * ‖d‖), fun x => ?_⟩
+  have h := FHTN21D.continuum_contraction_bound G (fun _ => [d]) (fun ij _ => A ij.2 ij.1) x
+  exact h.trans (Finset.sum_le_sum fun ij _ =>
+    mul_le_mul_of_nonneg_left (hC ij d x) (norm_nonneg _))
+
+include hM hT hp in
+theorem split_bound (A : FHTN7.Matrix4) (v : FHTNSpacetime.Event) :
+    ∃ C : ℝ, ∀ x : FHTNSpacetime.Event, |FHTN24A.continuumSplit G A v x| ≤ C := by
+  obtain ⟨C, hC⟩ := trace_jet_bound G hM hT hp A (FHTN21D.splitDirection v)
+  refine ⟨C / 2, fun x => ?_⟩
+  show |(Complex.I * FHTN24A.continuumTraceJet G A [FHTN21D.splitDirection v] x).re / 2| ≤ C / 2
+  rw [abs_div, abs_two]
+  have h1 := Complex.abs_re_le_norm
+    (Complex.I * FHTN24A.continuumTraceJet G A [FHTN21D.splitDirection v] x)
+  rw [norm_mul, Complex.norm_I, one_mul] at h1
+  linarith [hC x]
+
+include hM hT hp in
+/-- Section 5: every stress component of the relative state is bounded
+    uniformly for all events, in particular for all real times. -/
+theorem stress_bounded (j k : Fin 3) :
+    ∃ C : ℝ, ∀ x : FHTNSpacetime.Event, |FHTN24A.continuumStress G j k x| ≤ C := by
+  obtain ⟨C1, h1⟩ := split_bound G hM hT hp (FHTN8Dirac.ax j)
+    ((0 : ℝ), fun a : Fin 3 => if a = k then (-1 : ℝ) else 0)
+  obtain ⟨C2, h2⟩ := split_bound G hM hT hp (FHTN8Dirac.ax k)
+    ((0 : ℝ), fun a : Fin 3 => if a = j then (-1 : ℝ) else 0)
+  refine ⟨(C1 + C2) / 2, fun x => ?_⟩
+  show |(FHTN24A.continuumSplit G (FHTN8Dirac.ax j)
+      ((0 : ℝ), fun a : Fin 3 => if a = k then (-1 : ℝ) else 0) x +
+    FHTN24A.continuumSplit G (FHTN8Dirac.ax k)
+      ((0 : ℝ), fun a : Fin 3 => if a = j then (-1 : ℝ) else 0) x) / 2| ≤ (C1 + C2) / 2
+  rw [abs_div, abs_two]
+  have h3 := abs_add_le (FHTN24A.continuumSplit G (FHTN8Dirac.ax j)
+      ((0 : ℝ), fun a : Fin 3 => if a = k then (-1 : ℝ) else 0) x)
+    (FHTN24A.continuumSplit G (FHTN8Dirac.ax k)
+      ((0 : ℝ), fun a : Fin 3 => if a = j then (-1 : ℝ) else 0) x)
+  linarith [h1 x, h2 x]
+
+include hM hT hp in
+/-- The relative energy density is bounded uniformly for all events. -/
+theorem energy_bounded :
+    ∃ C : ℝ, ∀ x : FHTNSpacetime.Event, |FHTN24A.continuumEnergy G x| ≤ C := by
+  obtain ⟨C, h⟩ := split_bound G hM hT hp 1 ((1 : ℝ), (0 : Fin 3 → ℝ))
+  exact ⟨C, fun x => h x⟩
+
+include hM hT hp in
+/-- All six independent stress components at once, with one common constant. -/
+theorem stress_uniform :
+    ∃ C : ℝ, ∀ (j k : Fin 3) (x : FHTNSpacetime.Event), |FHTN24A.continuumStress G j k x| ≤ C := by
+  choose C hC using fun jk : Fin 3 × Fin 3 => stress_bounded G hM hT hp jk.1 jk.2
+  refine ⟨∑ jk : Fin 3 × Fin 3, |C jk|, fun j k x => ?_⟩
+  calc |FHTN24A.continuumStress G j k x| ≤ C (j, k) := hC (j, k) x
+    _ ≤ |C (j, k)| := le_abs_self _
+    _ ≤ ∑ jk : Fin 3 × Fin 3, |C jk| :=
+        Finset.single_le_sum (f := fun jk : Fin 3 × Fin 3 => |C jk|)
+          (fun jk _ => abs_nonneg _) (Finset.mem_univ (j, k))
+
+end FHTN54StressBound
+
+#print axioms FHTN54StressBound.directional_bound
+#print axioms FHTN54StressBound.pullback_clm_apply
+#print axioms FHTN54StressBound.kernel_fderiv_bound
+#print axioms FHTN54StressBound.two_point_hasFDerivAt
+#print axioms FHTN54StressBound.two_point_directional
+#print axioms FHTN54StressBound.physical_jet_bound
+#print axioms FHTN54StressBound.trace_jet_bound
+#print axioms FHTN54StressBound.split_bound
+#print axioms FHTN54StressBound.stress_bounded
+#print axioms FHTN54StressBound.energy_bounded
+#print axioms FHTN54StressBound.stress_uniform
+
+
 
 end
 

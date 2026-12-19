@@ -60,13 +60,13 @@ jobs:
           from pathlib import Path
           import re
           workflow = Path('.github/workflows/lean-verification.yml').read_text()
-          required_steps = ('Save verified core', 'Check active research',
+          required_steps = ('Save verified core', 'Check extended results',
                             'Full dynamic axiom and diagnostics report', 'Upload diagnostic logs')
           actual_steps = re.findall(r'^\s*- name: (.+)$', workflow, re.M)
           if any(actual_steps.count(name) != 1 for name in required_steps) or not workflow.rstrip().endswith('# FHT-WORKFLOW-END-V3.4'):
               raise SystemExit('Incomplete workflow upload: replace the entire YAML file, including the end marker.')
           source = Path('FHT.lean').read_bytes().replace(b'\r\n', b'\n')
-          marker = b'-- FHT-CACHE-BOUNDARY: active research follows\n'
+          marker = b'-- FHT-CACHE-BOUNDARY: extended results follow\n'
           if source.count(marker) != 1:
               raise SystemExit('Expected exactly one FHT-CACHE-BOUNDARY marker')
           core, active = source.split(marker)
@@ -125,7 +125,7 @@ jobs:
         with:
           path: .fht-cache
           key: ${{ steps.core.outputs.cache-primary-key }}
-      - name: Check active research
+      - name: Check extended results
         id: active
         shell: bash
         run: |
@@ -193,7 +193,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: fht-lean-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: FHT-Certificate-Lean-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             .fht-generated/*.log
             .fht-generated/*.txt

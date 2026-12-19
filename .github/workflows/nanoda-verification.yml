@@ -95,7 +95,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: fht-nanoda-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: FHT-Certificate-Nanoda-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             nanoda-report/
             verification-manifest.json

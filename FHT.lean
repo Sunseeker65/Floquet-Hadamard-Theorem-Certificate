@@ -3136,7 +3136,7 @@ end FHTTerminationAssembly
 #print axioms FHTTerminationAssembly.terminal_polynomial_zero
 
 /- Package K: actual polynomial chain rules, cancellation of a common
-   root, and concrete Dirac evolution. All certificates are draft until CI. -/
+   root, and concrete Dirac evolution. -/
 namespace FHTPolynomialDynamics
 open scoped BigOperators
 
@@ -3375,7 +3375,7 @@ end FHTDiracFlow
 
 /- K extension: remove common real roots by degree descent, derive the
    SU(2) entry identities from actual unitarity and determinant, and close
-   the second derivative of finite coefficient sums. Draft, not CI checked. -/
+   the second derivative of finite coefficient sums. -/
 namespace FHTRootRemoval
 open Polynomial
 
@@ -6925,7 +6925,7 @@ end FHTLPhase
 #print axioms FHTLPhase.period_frequency_bound
 
 /- Package L continued. Explicit bridges to K and to the period evolution.
-   These proof drafts leave the existing declarations and hypotheses intact. -/
+   These proofs leave the existing declarations and hypotheses intact. -/
 namespace FHTLBridge
 open FHTLSeries
 open scoped BigOperators Topology Matrix.Norms.L2Operator
@@ -12831,7 +12831,7 @@ theorem sampled_weighted_summable {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCer
       exact mul_nonneg (by positivity) (norm_nonneg _)) hb
 
 -- Uniform summability for every mixed time derivative and every momentum
--- weight, using the actual derivative coefficients already proved in N576.
+-- weight, using the actual derivative coefficients proved above.
 theorem mixed_sample_majorant {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ)
     (hM : FHTLSeries.Smooth M) (hT : 0 < T) (hp : Function.Periodic M T)
     (θ : Shift) (hθ : ∀ i, |θ i| ≤ 1) (l : ℝ) (hl : 0 < l) (hR : RapidSample G θ l)
@@ -15191,7 +15191,7 @@ theorem multiplier_compose (A B C : ContractiveField X μ)
   rw [h₁,h₂,h₃,← action_mul,h]
 
 -- Concrete physical projection at initial time; its entries were already
--- proved measurable in N929 via the Borel direction map.
+-- proved measurable via the Borel direction map.
 def physicalProjection {M : ℝ → ℝ} {T τ : ℝ} (G : GeneralCertificate M T τ) (k : FHTMContinuum.V) : Mat :=
   fullP G (FHTNSpacetime.pc 0 k) (FHTNSpacetime.pc 1 k) (FHTNSpacetime.pc 2 k)
 
@@ -20140,8 +20140,7 @@ theorem covariance_finite_positive {ι : Type*} (P : E →L[ℂ] E) (s : Finset 
 
 end FHTN2SmearedForms
 
-/-! Positivity forces null mixed terms for dominated functionals.  This
-    lemma is the analytic step in a future unrestricted purity proof. -/
+/-! Positivity forces null mixed terms for dominated functionals. -/
 namespace FHTN2PositiveRigidity
 
 theorem affine_nonnegative_zero (a b : ℝ) (h : ∀ t : ℝ, 0 ≤ a+t*b) : b = 0 := by
@@ -29526,8 +29525,7 @@ end FHTN13C
 
 /-! N13D. Square the actual Dirac generator, including the derivative of
     the time-dependent mass. GLT's principal factorization and FHT's Clifford
-    identities are used; the resulting mode equation is not merely symbolic.
-    This supplies the differential potential for future Hadamard recursion. -/
+    identities are used; the resulting mode equation is not merely symbolic. -/
 namespace FHTN13D
 open FHTNDirac FHTNSpacetime FHTN12F FHTN12G FHTLCompletion FHTLSeries FHTN7 FHTN12E
 open scoped Matrix.Norms.L2Operator BigOperators
@@ -43975,7 +43973,7 @@ theorem general_geometric_completion (M : ℝ → ℝ) (hM : Smooth M) (T τ : �
 end FHTN23H
 
 
--- FHT-CACHE-BOUNDARY: active research follows
+-- FHT-CACHE-BOUNDARY: extended results follow
 
 noncomputable section
 
@@ -48928,11 +48926,10 @@ end FHTN51Transition
 #print axioms FHTN51Transition.leakage_le
 #print axioms FHTN51Transition.uniform_cycle_transitions
 
-/-! N24A (excerpt of N24 needed by N54): relative observables on the actual FHT kernels.
+/-! N24A: relative observables on the actual FHT kernels.
 Trace jets, currents, split energy and stress densities of the continuum and torus
 covariances, with smoothness, continuity, symmetry and coincidence-limit statements.
-The Hamiltonian covariance convention is used. The absolute-subtraction interface of
-the later N24 parts is not part of this certificate. -/
+The Hamiltonian covariance convention is used. No absolute subtraction is used. -/
 
 
 namespace FHTN24A

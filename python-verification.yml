@@ -1,0 +1,42 @@
+name: Computational verification (Python)
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+      - name: Install pinned dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Run computational checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p python-report
+          git rev-parse HEAD | tee python-report/commit.txt
+          sha256sum FHT_V3_checks.py requirements.txt | tee python-report/script-sha256.txt
+          python -VV | tee python-report/environment.txt
+          python -m pip freeze | tee -a python-report/environment.txt
+          python -u FHT_V3_checks.py 2>&1 | tee python-report/verification.log
+      - name: Archive computational verification record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fht-python-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            python-report/
+            .github/workflows/python-verification.yml
+          retention-days: 90
+          if-no-files-found: warn

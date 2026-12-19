@@ -1,0 +1,105 @@
+name: Independent kernel verification (Nanoda)
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nanoda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Confirm exact certificate and toolchain
+        run: |
+          set -euo pipefail
+          mkdir -p nanoda-report
+          git rev-parse HEAD | tee nanoda-report/commit.txt
+          sha256sum FHT.lean | tee nanoda-report/source-sha256.txt
+          test "$(cat lean-toolchain)" = 'leanprover/lean4:v4.36.0'
+          python3 - <<'PY'
+          import hashlib, json, pathlib, re
+          m = json.loads(pathlib.Path('verification-manifest.json').read_text())
+          src = pathlib.Path('FHT.lean').read_bytes()
+          assert hashlib.sha256(src).hexdigest() == m['sha256'], 'source differs from manifest'
+          names = [n.decode() for n in re.findall(rb'^#print axioms\s+(\S+)', src, re.M)]
+          targets = m['expected_reports']
+          assert names == targets and len(targets) == len(set(targets)) == m['report_count']
+          pathlib.Path('nanoda-report/targets.txt').write_text('\n'.join(targets) + '\n')
+          print(f'Confirmed certificate source and {len(targets)} distinct export targets.')
+          PY
+
+      - name: Initialize pinned Lean and Lake
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.elan/bin:$PATH"
+          if [ ! -f lake-manifest.json ]; then lake update; fi
+          lean --version | tee nanoda-report/lean-version.txt
+          grep -F 'version 4.36.0' nanoda-report/lean-version.txt
+
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: true
+
+      - name: Build certificate for export
+        run: |
+          set -euo pipefail
+          lake build FHT 2>&1 | tee nanoda-report/build.log
+
+      - name: Export all listed declarations and their dependencies
+        run: |
+          set -euo pipefail
+          BIN="$(lean --print-prefix)/bin"
+          test -x "$BIN/leanexport"
+          test -x "$BIN/nanoda_bin"
+          sha256sum "$BIN/leanexport" "$BIN/nanoda_bin" | tee nanoda-report/checker-sha256.txt
+          mapfile -t targets < nanoda-report/targets.txt
+          echo "Export targets: ${#targets[@]}" | tee nanoda-report/export-targets.txt
+          lake env "$BIN/leanexport" FHT -- "${targets[@]}" > fht-proof.ndjson 2> nanoda-report/export.log
+          test -s fht-proof.ndjson
+          sha256sum fht-proof.ndjson | tee nanoda-report/export-sha256.txt
+          wc -lc fht-proof.ndjson | tee nanoda-report/export-size.txt
+
+      - name: Replay proof terms with independent Rust kernel
+        run: |
+          set -euo pipefail
+          BIN="$(lean --print-prefix)/bin"
+          cat > nanoda-report/nanoda-config.json <<'JSON'
+          {
+            "export_file_path": "fht-proof.ndjson",
+            "use_stdin": false,
+            "permitted_axioms": ["propext", "Classical.choice", "Quot.sound"],
+            "unpermitted_axiom_hard_error": true,
+            "nat_extension": true,
+            "string_extension": true,
+            "print_success_message": true
+          }
+          JSON
+          "$BIN/nanoda_bin" nanoda-report/nanoda-config.json 2>&1 | tee nanoda-report/nanoda.log
+          printf 'PASS: Nanoda accepted the exported proof dependencies of all %s manifest targets.\n' "$(wc -l < nanoda-report/targets.txt)" | tee nanoda-report/result.txt
+
+      - name: Archive independent verification record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fht-nanoda-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            nanoda-report/
+            verification-manifest.json
+            lake-manifest.json
+            .github/workflows/nanoda-verification.yml
+          retention-days: 90
+          if-no-files-found: warn

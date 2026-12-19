@@ -43972,6 +43972,7 @@ theorem general_geometric_completion (M : ℝ → ℝ) (hM : Smooth M) (T τ : �
   obtain ⟨G⟩ := general_analytic_completion M hM T τ hT hτ hp
   exact ⟨G,fun e => continuum_chosen_geometric_hadamard G hM hT hp e,all_spin_geometric_hadamard G hM hT hp⟩
 #print axioms FHTN23H.general_geometric_completion
+end FHTN23H
 
 
 -- FHT-CACHE-BOUNDARY: active research follows

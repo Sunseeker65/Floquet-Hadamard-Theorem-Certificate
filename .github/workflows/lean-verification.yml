@@ -1,7 +1,27 @@
 name: Lean kernel verification
 on:
+  # Run only when the certificate or its verification setup changes.
+  # Documentation commits do not trigger new runs.
   push:
+    paths:
+      - 'FHT.lean'
+      - 'verification-manifest.json'
+      - 'lakefile.toml'
+      - 'lean-toolchain'
+      - 'lake-manifest.json'
+      - 'FHT_V3_checks.py'
+      - 'requirements.txt'
+      - '.github/workflows/**'
   pull_request:
+    paths:
+      - 'FHT.lean'
+      - 'verification-manifest.json'
+      - 'lakefile.toml'
+      - 'lean-toolchain'
+      - 'lake-manifest.json'
+      - 'FHT_V3_checks.py'
+      - 'requirements.txt'
+      - '.github/workflows/**'
   workflow_dispatch:
 permissions:
   contents: read
